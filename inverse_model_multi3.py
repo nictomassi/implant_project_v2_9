@@ -51,10 +51,9 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
     # Repack parameters into arrays
     nel = len(sim_params['electrodes']['zpos'])
     vals = par.valuesdict()
-    show_retval = False  # helpful to track progress of the fitting process
+    show_retval = False  # sometimes helpful to track progress of the fitting process
 
     sim_params['electrodes']['rpos'] = np.zeros(nel)
-
 
     if not tp_extend:
         # Note: rpos[0]/rpos[-1] and tempsurv/tempsurv2/surv_full below don't depend on the loop
@@ -80,7 +79,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
                                                                  tempsurv2, sim_params['grid']['z'])
 
-    else:
+    else:  # if tp_extend is true:
         for i in range(0, nel):
             varname = 'v_%i' % i
             myvalue = vals[varname]
@@ -91,13 +90,12 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
             varname = 'v_%i' % (i + nel)
             myvalue = vals[varname]
             tempsurv[i] = myvalue
-
-            tempsurv[0] = tempsurv[1]
-            tempsurv[-1] = tempsurv[-2]
+        # (Before 2 Nov 2026 two lines here, mistakenly inside the loop, overwrote the end survival
+        # values with their neighbours', so end survival was never actually fitted.)
         sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
                                                                  tempsurv, sim_params['grid']['z'])
 
-    # Call for monopolar then tripolar
+    # Set up to calculate desired variables
     sim_params['channel']['sigma'] = sigvals[0]
     sim_params['channel']['behavior'] = 0
     weights = np.zeros(len(sim_params['run_info']['fit_measures']))
@@ -155,13 +153,14 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
     # Calculate errors
     mean_error = np.sum(np.multiply(weights, [mp_err, tp_err, mcl_err, ecap_err]))
 
-    tempzero = np.zeros(1)
-    if tp_extend:
-        retval = np.concatenate((mp_diff*weights[0], tempzero, tp_diff*weights[1], tempzero,
-                                 mp_mcl_diff*weights[2], ecap_diff*weights[3]))
-    else:
-        retval = np.concatenate((mp_diff[1:-1]*weights[0], tp_diff*weights[1],
-                                 mp_mcl_diff*weights[2], ecap_diff*weights[3]))
+    # Only electrodes 2-15 are scored, in both modes. Electrodes 1 and 16 have no tripolar value and,
+    # for subjects, no measured monopolar value either (their MP values are copies of electrodes 2 and
+    # 15). With tp_extend, the end positions and survival are still free parameters: they are fitted
+    # only through their effect on electrodes 2 and 15 (as tripolar flankers and through the
+    # survival profile).
+    retval = np.concatenate((mp_diff[1:-1]*weights[0], tp_diff*weights[1],
+                             mp_mcl_diff*weights[2], ecap_diff*weights[3]))
+
     # Returns a vector of errors, with the first and last of the tripolar errors set to zero
     # because they can't be calculated
     if show_retval:  # helpful for debugging
@@ -216,6 +215,9 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                 par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
 
     elif fit_mode == 'rpos':  # fit rpos only; hold survival fixed as the values loaded from the scenario
+        if tp_extend:
+            raise ValueError("fit_mode 'rpos' builds 28 parameters but tp_extend = True needs 32; "
+                             "set tp_extend = False or use fit_mode 'combined'.")
         if use_minimizer:
             initvec = np.append(fitrposvals[1:-1], fitsurvvals[1:-1])
             for i, val in enumerate(initvec):  # place values in to the par object
@@ -361,8 +363,9 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
     thrsim = [thrsimmp[0]], [thrsimtp[0]]
     thrtargs = [[thr_data['thrmp_db']], [thr_data['thrtp_db']]]
 
-    mean_mp_thr_err = np.nanmean(np.abs(np.array(thrsim[0]) - np.array(thrtargs[0])))
-    mean_tp_thr_err = np.nanmean(np.abs(np.array(thrsim[1]) - np.array(thrtargs[1])))
+    # Mean errors over electrodes 2-15, the electrodes the fit is scored on (see objectivefunc_lmfit_all)
+    mean_mp_thr_err = np.nanmean(np.abs(np.array(thrsim[0])[0][1:-1] - np.array(thrtargs[0])[0][1:-1]))
+    mean_tp_thr_err = np.nanmean(np.abs(np.array(thrsim[1])[0][1:-1] - np.array(thrtargs[1])[0][1:-1]))
 
     thresh_err_summary[scen, 0] = mean_mp_thr_err
     thresh_err_summary[scen, 1] = mean_tp_thr_err
@@ -375,46 +378,36 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
 
     if use_fwd_model:
         [survvals, rposvals, espace] = s_scen.set_scenario(scenario, NELEC)
-        if not tp_extend:
-            rposerrs = np.subtract(rposvals[1:-1], fitrposvals[1:-1])
-            survivalerrs = np.abs(np.subtract(survvals[1:-1], fitsurvvals[1:-1]))
-        else:
-            rposerrs = np.subtract(rposvals, fitrposvals)
-            survivalerrs = np.abs(np.subtract(survvals, fitsurvvals))
+        survvals, rposvals = np.asarray(survvals, dtype=float), np.asarray(rposvals, dtype=float)
+        # Errors over electrodes 2-15 in both modes: the end values are either copies of their
+        # neighbours (tp_extend False) or only loosely constrained (tp_extend True). Always 14 values,
+        # which save_scenario_results relies on.
+        rposerrs = np.subtract(rposvals[1:-1], fitrposvals[1:-1])
+        survivalerrs = np.abs(np.subtract(survvals[1:-1], fitsurvvals[1:-1]))
 
         rpos_summary.append([rposvals, fitrposvals])
         rpos_err_metric = np.mean(np.abs(rposerrs))
         rpos_err_summary[scen] = rpos_err_metric
         surv_err_summary[scen] = np.mean(np.abs(survivalerrs))
 
-        if not tp_extend:
-            distvals = 1 - rposvals[1:-1]
-            if np.std(distvals) == 0.0:
-                distvals = distvals + np.random.normal(0.0, 1e-20, size=len(distvals))  # to prevent a nan from stats.pearsonr
-            [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(distvals, 1 - fitrposvals[1:-1])
-        else:
-            [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(1 - rposvals, 1 - fitrposvals)
+        distvals = 1 - rposvals[1:-1]
+        if np.std(distvals) == 0.0:
+            distvals = distvals + np.random.normal(0.0, 1e-20, size=len(distvals))  # to prevent a nan from stats.pearsonr
+        [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(distvals, 1 - fitrposvals[1:-1])
 
     else:  # for subjects
         ct_vals = subject_data.subj_ct_data(subject)
-        survivalerrs = np.empty(NELEC)
+        survivalerrs = np.full(NELEC - 2, np.nan)  # true survival is unknown for subjects
 
-        if np.any(ct_vals):
-            if not tp_extend:
-                rposerrs = np.abs(np.subtract(fitrposvals[1:-1], ct_vals[1:-1]))
-                rpos_summary.append([fitrposvals[1:-1], ct_vals[1:-1]])
-                rpos_err_metric = np.mean(np.abs(rposerrs))
-                rpos_err_summary[scen] = rpos_err_metric
-                [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(1 - ct_vals[1:-1], 1 - fitrposvals[1:-1])
-            else:
-                rposerrs = np.abs(np.subtract(fitrposvals, ct_vals))
-                rpos_err_metric = np.mean(np.abs(rposerrs))
-                rpos_summary.append([fitrposvals, ct_vals])
-                rpos_err_summary[scen] = rpos_err_metric
-                [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(1 - ct_vals, 1 - fitrposvals)
+        if np.any(ct_vals):  # position errors vs CT over electrodes 2-15, in both modes
+            rposerrs = np.abs(np.subtract(fitrposvals[1:-1], ct_vals[1:-1]))
+            rpos_summary.append([fitrposvals[1:-1], ct_vals[1:-1]])
+            rpos_err_metric = np.mean(np.abs(rposerrs))
+            rpos_err_summary[scen] = rpos_err_metric
+            [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(1 - ct_vals[1:-1], 1 - fitrposvals[1:-1])
         else:
             rpos_summary.append(fitrposvals)
-            rposerrs = np.empty(NELEC)
+            rposerrs = np.full(NELEC - 2, np.nan)  # no CT data
             rpos_err_metric = np.nan
             rpos_err_summary[scen] = np.nan
 
