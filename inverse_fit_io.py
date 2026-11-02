@@ -176,12 +176,14 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
         if use_fwd_model:
             header = ['Electrode', 'ThreshMP', 'ThreshTP', 'Fitted ThreshMP', 'Fitted ThreshTP',
                       'Rposition', 'RpositionFit', 'Survival', 'Fitted Survival', 'RposError', 'SurvError',
-                      'offset (NAN)']
+                      'offset (NAN)', 'Note']
         else:
             header = ['Electrode', 'ThreshMP', 'ThreshTP', 'Fitted ThreshMP', 'Fitted ThreshTP',
                       'CT_position', 'RpositionFit', 'Survival (Nan)', 'Fitted survival', 'RposError',
-                      'SurvError (Nan)', 'offset']
+                      'SurvError (Nan)', 'offset', 'Note']
         data_writer.writerow(header)
+        end_note = ('end electrode: not measured; position and survival set only through their effect on '
+                    'electrodes 2/15' if tp_extend else 'end electrode: position and survival copied from neighbour')
 
         for row in range(NELEC):
             t1 = row
@@ -196,7 +198,7 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
             t7 = fitrposvals[row]
             t8 = survvals[row] if use_fwd_model else np.nan
             t9 = fitsurvvals[row]
-            t10 = np.nan if row in (0, NELEC - 1) else rposerrs[row - 1]  # with tp_extend, only has 14 values
+            t10 = np.nan if row in (0, NELEC - 1) else rposerrs[row - 1]  # rposerrs holds electrodes 2-15 only
             if use_fwd_model:
                 # Note: the original only reassigned t11/t12 to nan at the two end rows and left
                 # t11 (interior rows) as survivalerrs[row-1]; t12 was never reassigned for interior
@@ -208,15 +210,18 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
                 t11 = np.nan
                 t12 = overall_offset_db
 
-            data_writer.writerow([t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12])
+            data_writer.writerow([t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12,
+                                  end_note if row in (0, NELEC - 1) else ''])
 
-        thr_err_mp = np.abs(np.subtract(thrsim[0][0][:], thrtargs[0][0][:]))
+        # mean errors over electrodes 2-15, the electrodes the fit is scored on
+        thr_err_mp = np.abs(np.subtract(thrsim[0][0][1:-1], thrtargs[0][0][1:-1]))
         ovrl_mean_mp_err = np.nanmean(thr_err_mp)
-        thr_err_tp = np.abs(np.subtract(thrsim[1][0][:], thrtargs[1][0][:]))
+        thr_err_tp = np.abs(np.subtract(thrsim[1][0][1:-1], thrtargs[1][0][1:-1]))
         ovrl_mean_tp_err = np.nanmean(thr_err_tp)  # TP is NaN at the end electrodes (no tripolar value)
 
         data_writer.writerow(" ")  # blank line
-        data_writer.writerow(['Mean: ', ' ', 'MP_err: ', ovrl_mean_mp_err, ' TP_err: ', ovrl_mean_tp_err])
+        data_writer.writerow(['Mean (electrodes 2-15): ', ' ', 'MP_err: ', ovrl_mean_mp_err, ' TP_err: ',
+                              ovrl_mean_tp_err])
 
     # Save values in npy format. overall_offset_db (dB subtracted from the measured subject thresholds
     # before fitting; nan for scenarios) is always the LAST element so earlier positions are unchanged.
