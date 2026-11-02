@@ -10,7 +10,7 @@ from common_params import *  # import common values across all models
 import subject_data
 
 def select_electrode_conditions(distance, survival, n_deactivate=4, n_focus=7, max_adjacent=2,
-                                    no_focus=(0, 15), deact_thr=0.1, focus_thr=1.0, no_deactivate=(1,)):
+                                    no_focus=(0, 15), deact_thr=0.1, focus_thr=1.0, no_deactivate=(0, 1, 15)):
     """Electrode selections for three stimulation conditions, from per-electrode fitted distance and
     neuronal survival (16 values each, electrode order).
 
@@ -24,8 +24,9 @@ def select_electrode_conditions(distance, survival, n_deactivate=4, n_focus=7, m
       C: deactivate the same electrodes as B, and focus up to n_focus remaining (active) electrodes
          with the greatest distance (same focus_thr rule as A).
 
-    Electrodes listed in no_deactivate (0-based indices) are never deactivated; by default index 1,
-    i.e. electrode #2, which cannot be deactivated.
+    Electrodes listed in no_deactivate (0-based indices) are never deactivated. By default: index 1
+    (electrode #2, which cannot be deactivated) and the end electrodes 0 and 15 (#1 and #16), whose
+    survival is not measured (see objectivefunc_lmfit_all in inverse_model_multi3.py).
     NaN survival -> never deactivated; NaN distance -> never focused. 'Up to': if no valid set of
     n_deactivate exists (NaNs / strict adjacency limit), the largest valid set is used.
     Returns {'A': {'deactivate': idx, 'focus': idx}, 'B': {...}, 'C': {...}} with sorted 0-based
@@ -80,7 +81,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     plot_ct_uncertainty = False
     ct_vals = []  # to get rid of a warning
     plot_scatter = False
-    tp_extend = True
+    # tp_extend comes from common_params.py
     if_plot_program_recs = True
     deact_thr = 0.4  # only electrodes with fitted survival < deact_thr can be deactivated; None = no limit
     focus_thr = 1.0  # only electrodes with fitted distance (1 - rpos, mm) > focus_thr can be focused; None = no limit
@@ -121,20 +122,26 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     else:
         offset = 0.0
 
-    if not tp_extend:
-        axs[0].plot(xvals[1:l_e] + 0.1, thrsim[0][0][1:l_e] + offset, marker='o', color='lightblue', label='fit MP')
-        axs[0].plot(xvals[1:l_e] - 0.1, thrtargs[0][0][1:l_e] + offset, marker='o', color='blue', label='measured MP')
-        axs[0].plot(xvals[1:l_e] + 0.1, thrsim[1][0][1:l_e] + offset, marker='o', color='pink', label='fit TP')
-        axs[0].plot(xvals[1:l_e] - 0.1, thrtargs[1][0][1:l_e] + offset, marker='o', color='red', label='measured TP')
-    else:
+    # Electrodes 2-15 are the ones the fit is scored on. Electrodes 1 and 16 are drawn as open markers:
+    # they have no tripolar value, subjects have no measured MP value there, and their fitted position
+    # and survival are either copies of their neighbours (tp_extend False) or set only through their
+    # effect on electrodes 2 and 15 (tp_extend True).
+    inner = slice(1, l_e)
+    ends = [0, l_e]
+    end_style = dict(linestyle='none', marker='o', markerfacecolor='none')
+    if not np.isfinite(offset):
+        offset = 0.0  # scenarios have no offset (nan)
+    mp_fit, mp_meas = np.asarray(thrsim[0][0]) + offset, np.asarray(thrtargs[0][0]) + offset
+    tp_fit, tp_meas = np.asarray(thrsim[1][0]) + offset, np.asarray(thrtargs[1][0]) + offset
+    axs[0].plot(xvals[inner] + 0.1, mp_fit[inner], marker='o', color='lightblue', label='fit MP')
+    axs[0].plot(xvals[inner] - 0.1, mp_meas[inner], marker='o', color='blue', label='measured MP')
+    axs[0].plot(xvals[inner] + 0.1, tp_fit[inner], marker='o', color='pink', label='fit TP')
+    axs[0].plot(xvals[inner] - 0.1, tp_meas[inner], marker='o', color='red', label='measured TP')
+    axs[0].plot(xvals[ends] + 0.1, mp_fit[ends], color='lightblue', label='fit MP, e1/e16 (not fitted)', **end_style)
 
-        axs[0].plot(xvals + 0.1, thrsim[0][0], marker='o', color='lightblue', label='fit MP')
-        axs[0].plot(xvals - 0.1, thrtargs[0][0], marker='o', color='blue', label='measured MP')
-        axs[0].plot(xvals[1:l_e] + 0.1, thrsim[1][0][1:l_e], marker='o', color='pink', label='fit TP')
-        axs[0].plot(xvals[1:l_e] - 0.1, thrtargs[1][0][1:l_e], marker='o', color='red', label='measured TP')
-
-    mean_thr_err = (np.nanmean(np.abs(np.array(thrsim[0]) - np.array(thrtargs[0]))) +
-                    np.nanmean(np.abs(np.array(thrsim[1]) - np.array(thrtargs[1])))) / 2.0
+    # mean error over electrodes 2-15 (the offset cancels in the differences)
+    mean_thr_err = (np.nanmean(np.abs(mp_fit[inner] - mp_meas[inner])) +
+                    np.nanmean(np.abs(tp_fit[inner] - tp_meas[inner]))) / 2.0
 
     yl = 'Threshold (dB)'
     if use_fwd_model:
@@ -147,115 +154,42 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     axs[0].set_xlim(0, 17)
     axs[0].legend(loc='upper right', ncol=2)
 
+    title_text = 'Fit and actual positions; mean position error, e2-15 (mm): ' + '%.2f' % rpos_err_metric
+    axs[1].plot(xvals[inner] + 0.1, 1 - fitrposvals[inner], marker='o', color='gray', label='fit')
+    axs[1].plot(xvals[ends] + 0.1, 1 - fitrposvals[ends], color='gray', label='fit, e1/e16 (not measured)',
+                **end_style)
     if use_fwd_model:
-        [dist_corr, dist_corr_p] = stats.pearsonr(1 - rposvals, 1 - fitrposvals)
-    else:
-        if np.any(ct_vals):
-            [dist_corr, dist_corr_p] = stats.pearsonr(1 - ct_vals, 1 - fitrposvals)
-    title_text = 'Fit and actual positions; mean position error (mm): ' + '%.2f' % rpos_err_metric
-    if not tp_extend:
+        axs[1].plot(xvals - 0.1, 1 - rposvals, marker='o', color='black', label='actual')
+    elif np.any(ct_vals):
+        axs[1].plot(xvals - 0.1, 1 - ct_vals, marker='o', color='black', label='CT estimate')
+        if plot_ct_uncertainty:
+            axs[1].fill_between(xvals - 0.1, (1 - ct_vals) - ct_uncertainty, (1 - ct_vals) + ct_uncertainty,
+                                color='black', alpha=0.1)
 
-        axs[1].plot(xvals[1:l_e] + 0.1, 1 - fitrposvals[1:l_e], marker='o', color='gray', label='fit')
-        if use_fwd_model:
-            axs[1].plot(xvals[1:l_e] - 0.1, 1 - rposvals[1:l_e], marker='o', color='black', label='actual')
-        else:
-            if np.any(ct_vals):
-                axs[1].plot(xvals[1:l_e] - 0.1, 1 - ct_vals[1:l_e], marker='o', color='black', label='CT estimate')
-                if plot_ct_uncertainty:
-                    axs[1].fill_between(xvals[1:l_e] - 0.1, (1 - ct_vals[1:l_e]) - ct_uncertainty, (1 - ct_vals[1:l_e]) + ct_uncertainty,
-                                        color='black', alpha=0.1)
-    else:
-        axs[1].plot(xvals + 0.1, 1 - fitrposvals, marker='o', color='gray', label='fit')
-        if use_fwd_model:
-            axs[1].plot(xvals - 0.1, 1 - rposvals, marker='o', color='black', label='actual')
-        else:
-            if np.any(ct_vals):
-                axs[1].plot(xvals - 0.1, 1 - ct_vals, marker='o', color='black', label='CT estimate')
-                if plot_ct_uncertainty:
-                    axs[1].fill_between(xvals - 0.1, (1 - ct_vals) - ct_uncertainty, (1 - ct_vals) + ct_uncertainty,
-                                        color='black', alpha=0.1)
-
-   # if use_fwd_model:
-    #    axs[1].plot(xvals - 0.1, 1 - rposvals, marker='o', color='black', label='actual')
-   # else:
-    #    if np.any(ct_vals):
-     #       axs[1].plot(xvals - 0.1, 1 - ct_vals, marker='o', color='black', label='CT estimate')
-      #      if plot_ct_uncertainty:
-       #         axs[1].fill_between(xvals - 0.1, (1 - ct_vals) - ct_uncertainty, (1 - ct_vals) + ct_uncertainty,
-        #                            color='black', alpha=0.1)
-
+    # initvec holds positions then survival: 16 + 16 values with tp_extend, 14 + 14 (electrodes 2-15) without
+    n_side = NELEC if tp_extend else NELEC - 2
+    guess_x = xvals if tp_extend else xvals[inner]
     if plot_guess:
-        axs[1].plot(xvals, 1 - initvec[0:NELEC], marker='o', color='purple', label='initial guess')
+        axs[1].plot(guess_x, 1 - np.asarray(initvec[:n_side]), marker='o', color='purple', label='initial guess')
 
     axs[1].set(xlabel='Electrode number', ylabel='Electrode distance (mm)', title=title_text)
     axs[1].set_xlim(0, 17)
     axs[1].set_ylim(-0.5, 2)
     axs[1].legend()
 
-    # Now using a horizontal line rather than a dot to show that survival value is for a range of space.
+    # Survival as the model uses it (surv_full.py): linear between electrode positions, flat beyond the
+    # end electrodes.
     title_text = 'Fit survival values'
-    if not tp_extend:
-        if use_fwd_model:
-            # axs[2].plot(xvals[1:l_e], fitsurvvals[1:l_e], marker='o', color='red', label='fit')
-            for el in range(NELEC-2):  # TODO: needto show this as interpolated between elecrode centers
-                left_y_val = np.interp(xvals[el+1]-0.45, fitsurvvals[el], fitsurvvals[el+1])
-                right_y_val = np.interp(xvals[el + 1] + 0.45, fitsurvvals[el+1], fitsurvvals[el + 2])
-                axs[2].plot([xvals[el+1] - 0.45, xvals[el+1] + 0.45], [fitsurvvals[el+1], fitsurvvals[el+1]],
-                            color='black', label='fit')
-            axs[2].plot(xvals[1:l_e], survvals[1:l_e], marker='o', color='green', label='desired')
-            if plot_guess:
-                axs[2].plot(xvals[1:l_e], initvec[NELEC-2:], marker='o', color='purple', label='initial guess')
-
-        else:
-            # axs[2].plot(xvals[1:l_e], fitsurvvals[1:l_e], marker='o', color='black', label='modeled')
-            for el in range(NELEC - 2):
-                left_y_val = np.interp(xvals[el+1]-0.45, fitsurvvals[el], fitsurvvals[el+1])
-                right_y_val = np.interp(xvals[el + 1] + 0.45, fitsurvvals[el+1], fitsurvvals[el + 2])
-                if el == 0:
-                    axs[2].plot([xvals[el+1] - 0.45, xvals[el+1] + 0.45], [fitsurvvals[el], fitsurvvals[el]],
-                            color='black', label='fit')
-                else:
-                    axs[2].plot([xvals[el+1] - 0.45, xvals[el+1], xvals[el+1] + 0.45],
-                                [left_y_val, fitsurvvals[el], right_y_val], color='black')
-                    # axs[2].plot([xvals[el+1] - 0.45, xvals[el+1] + 0.45], [fitsurvvals[el], fitsurvvals[el]],
-                    #         color='black')
-
-
-    else:
-
-        if use_fwd_model:
-            # axs[2].plot(xvals, fitsurvvals, marker='o', color='red', label='fit')
-            for el in range(NELEC):
-                axs[2].plot([xvals[el] - 0.45, xvals[el] + 0.45], [survvals[el], survvals[el]], marker='o', color='green', label='desired')
-            if plot_guess:
-                axs[2].plot(xvals, initvec[NELEC:], marker='o', color='purple', label='initial guess')
-
-        else:
-
-            for el in range(NELEC):
-                three_x = [xvals[el]-0.45, xvals[el], xvals[el]+0.45]
-                if el == 0:
-                    two_x = [xvals[el]-1, xvals[el]]
-                    two_y = [fitsurvvals[el], fitsurvvals[el]]
-                else:
-                    two_x = [xvals[el], xvals[el]+1]
-                    two_y = [fitsurvvals[el-1], fitsurvvals[el]]
-
-                left_y_val = np.interp((xvals[el] +1 - 0.45), two_x, two_y)
-
-                if el == NELEC-1:
-                    two_x = [xvals[el], xvals[el]+1]
-                    two_y = [fitsurvvals[el], fitsurvvals[el]]
-                    # right_y_val = np.interp(xvals[el+1] + 0.45, two_x, two_y)
-                else:
-                    two_x = [xvals[el], xvals[el+1]]
-                    two_y = [fitsurvvals[el], fitsurvvals[el+1]]
-
-                right_y_val = np.interp(xvals[el] + 0.45, two_x, two_y)
-
-                axs[2].plot([xvals[el]-0.45, xvals[el], xvals[el]+0.45],
-                            [left_y_val, fitsurvvals[el], right_y_val], color='black')
-                axs[2].plot(xvals, fitsurvvals, marker='o', color='black')
+    prof_x = np.concatenate(([xvals[0] - 0.5], xvals, [xvals[-1] + 0.5]))
+    profile = lambda v: np.concatenate(([v[0]], v, [v[-1]]))
+    if use_fwd_model:
+        axs[2].plot(prof_x, profile(np.asarray(survvals, dtype=float)), color='green', linestyle='--')
+        axs[2].plot(xvals, survvals, marker='o', linestyle='none', color='green', label='actual')
+    axs[2].plot(prof_x, profile(fitsurvvals), color='black')
+    axs[2].plot(xvals[inner], fitsurvvals[inner], marker='o', linestyle='none', color='black', label='fit')
+    axs[2].plot(xvals[ends], fitsurvvals[ends], color='black', label='fit, e1/e16 (not measured)', **end_style)
+    if plot_guess:
+        axs[2].plot(guess_x, initvec[n_side:], marker='o', color='purple', label='initial guess')
 
     axs[2].set(xlabel='Electrode number', ylabel='Fractional neuronal density', title=title_text)
     axs[2].set_xlim(0, 17)
