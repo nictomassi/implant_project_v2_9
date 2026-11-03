@@ -71,10 +71,13 @@ ct_uncertainty = 0.1  # uncertainty for CT values in case one wants to display i
 # scenario names beginning with 'A' or 'S' and followed by 2 numerals are considered subjects
 # other scenario names are considered to be synthetic and for use with the forward model
 
-global tp_extend
-tp_extend = True  # Whether to fit position and density at end electrodes (1 and 16) as free parameters.
-# Either way the fit is scored only on electrodes 2-15; with True, the end values are set only through
-# their effect on electrodes 2 and 15. Needed with the per-contact tripolar model in cylinder3d_makeprofile.py.
+global fit_end_electrodes
+fit_end_electrodes = True
+# True:  positions and survival at the end electrodes (1 and 16) are free parameters of the fit.
+# False: electrodes 1 and 16 copy the position and survival of electrodes 2 and 15.
+# Either way only electrodes 2-15 are scored. Use True with the per-contact tripolar model in
+# cylinder3d_makeprofile.py: there electrode 1's position affects electrode 2's tripolar threshold
+# (as a flanker), so copying it from electrode 2 biases the fit. (Called tp_extend before 2 Nov 2026.)
 
 # Not used by the 2D exploration tool. These are left in for convenience
 global scenarios
@@ -123,7 +126,7 @@ global scenarios
 # all subjects with CT data
 # scenarios = ['RampRposSGradual80', 'S22']
 # scenarios = ['Gradual80R00', 'RampRposS80', 'RampRposSGradual80', 'S42', 'S43']
-scenarios = ['RampRposSGradual80']
+# scenarios = ['RampRposSGradual80']
 
 # scenarios = ['Gradual80R00', 'RampRposS80', 'RampRposSGradual80', 'S22', 'S29', 'S38', 'S40', 'S41', 'S42',
 #              'S43', 'S44', 'S46', 'S47', 'S49R', 'S50', 'S52', 'S53', 'S54', 'S55', 'S56', 'S57']
@@ -140,8 +143,8 @@ scenarios = ['RampRposSGradual80']
 # scenarios = ['A022R']
 # scenarios = ['A022R_constrained']
 # scenarios = ['A022R_constrained_corrected']
-# scenarios = ['A031']
-# scenarios = ['A039L']
+scenarios = ['A031']
+scenarios = ['A039L']
 # scenarios = ['A035R']
 # scenarios = ['A035R_constrained']
 # scenarios = ['A035R_constrained_corrected']
