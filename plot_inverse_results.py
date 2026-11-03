@@ -81,7 +81,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     plot_ct_uncertainty = False
     ct_vals = []  # to get rid of a warning
     plot_scatter = False
-    # tp_extend comes from common_params.py
+    # fit_end_electrodes comes from common_params.py
     if_plot_program_recs = True
     deact_thr = 0.4  # only electrodes with fitted survival < deact_thr can be deactivated; None = no limit
     focus_thr = 1.0  # only electrodes with fitted distance (1 - rpos, mm) > focus_thr can be focused; None = no limit
@@ -124,8 +124,8 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
 
     # Electrodes 2-15 are the ones the fit is scored on. Electrodes 1 and 16 are drawn as open markers:
     # they have no tripolar value, subjects have no measured MP value there, and their fitted position
-    # and survival are either copies of their neighbours (tp_extend False) or set only through their
-    # effect on electrodes 2 and 15 (tp_extend True).
+    # and survival are either copies of their neighbours (fit_end_electrodes False) or set only through their
+    # effect on electrodes 2 and 15 (fit_end_electrodes True).
     inner = slice(1, l_e)
     ends = [0, l_e]
     end_style = dict(linestyle='none', marker='o', markerfacecolor='none')
@@ -166,9 +166,9 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
             axs[1].fill_between(xvals - 0.1, (1 - ct_vals) - ct_uncertainty, (1 - ct_vals) + ct_uncertainty,
                                 color='black', alpha=0.1)
 
-    # initvec holds positions then survival: 16 + 16 values with tp_extend, 14 + 14 (electrodes 2-15) without
-    n_side = NELEC if tp_extend else NELEC - 2
-    guess_x = xvals if tp_extend else xvals[inner]
+    # initvec holds positions then survival: 16 + 16 values with fit_end_electrodes, 14 + 14 (electrodes 2-15) without
+    n_side = NELEC if fit_end_electrodes else NELEC - 2
+    guess_x = xvals if fit_end_electrodes else xvals[inner]
     if plot_guess:
         axs[1].plot(guess_x, 1 - np.asarray(initvec[:n_side]), marker='o', color='purple', label='initial guess')
 
@@ -281,7 +281,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
         axs3.set_xlim([0, 2])
         axs3.set_ylim([0, 1])
         # now plot initial guesses
-        if not tp_extend:
+        if not fit_end_electrodes:
             axs3.plot(1 - initvec[0:NELEC-2], initvec[NELEC-2:], 'o', color='red')
             for i in range(NELEC-2):
                 axs3.plot([1 - fitrposvals[i], 1 - initvec[i]], [fitsurvvals[i], initvec[NELEC-2 + i]], color='black')

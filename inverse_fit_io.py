@@ -183,7 +183,7 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
                       'SurvError (Nan)', 'offset', 'Note']
         data_writer.writerow(header)
         end_note = ('end electrode: not measured; position and survival set only through their effect on '
-                    'electrodes 2/15' if tp_extend else 'end electrode: position and survival copied from neighbour')
+                    'electrodes 2/15' if fit_end_electrodes else 'end electrode: position and survival copied from neighbour')
 
         for row in range(NELEC):
             t1 = row

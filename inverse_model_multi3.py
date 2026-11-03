@@ -55,7 +55,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
 
     sim_params['electrodes']['rpos'] = np.zeros(nel)
 
-    if not tp_extend:
+    if not fit_end_electrodes:
         # Note: rpos[0]/rpos[-1] and tempsurv/tempsurv2/surv_full below don't depend on the loop
         # variable 'i' -- only the final values (after all rpos entries are set) are ever used, so
         # they're computed once after the loop instead of being recomputed (and surv_full re-run)
@@ -79,7 +79,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
                                                                  tempsurv2, sim_params['grid']['z'])
 
-    else:  # if tp_extend is true:
+    else:  # if fit_end_electrodes is true:
         for i in range(0, nel):
             varname = 'v_%i' % i
             myvalue = vals[varname]
@@ -155,7 +155,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
 
     # Only electrodes 2-15 are scored, in both modes. Electrodes 1 and 16 have no tripolar value and,
     # for subjects, no measured monopolar value either (their MP values are copies of electrodes 2 and
-    # 15). With tp_extend, the end positions and survival are still free parameters: they are fitted
+    # 15). With fit_end_electrodes, the end positions and survival are still free parameters: they are fitted
     # only through their effect on electrodes 2 and 15 (as tripolar flankers and through the
     # survival profile).
     retval = np.concatenate((mp_diff[1:-1]*weights[0], tp_diff*weights[1],
@@ -193,7 +193,7 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
         fitrposvals, fitsurvvals = estimate_initial_guesses(thresh_summary_full, scen, mono_thr, tripol_thr,
                                                             sig_vals, if_plot_guess_contours, use_fwd_model)
 
-        if not tp_extend:
+        if not fit_end_electrodes:
             initvec = np.append(fitrposvals[1:-1], fitsurvvals[1:-1])
             for i, val in enumerate(initvec):  # place values in to the par object
                 if i < NELEC - 2:
@@ -215,9 +215,9 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                 par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
 
     elif fit_mode == 'rpos':  # fit rpos only; hold survival fixed as the values loaded from the scenario
-        if tp_extend:
-            raise ValueError("fit_mode 'rpos' builds 28 parameters but tp_extend = True needs 32; "
-                             "set tp_extend = False or use fit_mode 'combined'.")
+        if fit_end_electrodes:
+            raise ValueError("fit_mode 'rpos' builds 28 parameters but fit_end_electrodes = True needs 32; "
+                             "set fit_end_electrodes = False or use fit_mode 'combined'.")
         if use_minimizer:
             initvec = np.append(fitrposvals[1:-1], fitsurvvals[1:-1])
             for i, val in enumerate(initvec):  # place values in to the par object
@@ -245,7 +245,7 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
             rposvals = subject_data.subj_ct_data(subject)
         radius = 1.0
 
-        if not tp_extend:
+        if not fit_end_electrodes:
             initvec = np.append(rposvals[1:-1], (np.ones(NELEC - 2) * 0.5))
             if use_minimizer:
                 for i, val in enumerate(initvec):  # place values in to the par object
@@ -313,7 +313,7 @@ def run_fit_and_extract(par, sig_vals, fp, act_vals, thr_data):
 
     fitrposvals = np.zeros(NELEC)
     fitsurvvals = np.zeros(NELEC)
-    if not tp_extend:  # store the results in the right place
+    if not fit_end_electrodes:  # store the results in the right place
         for i in range(NELEC - 2):
             vname = 'v_%i' % i
             fitrposvals[i + 1] = result.params[vname]
@@ -380,7 +380,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
         [survvals, rposvals, espace] = s_scen.set_scenario(scenario, NELEC)
         survvals, rposvals = np.asarray(survvals, dtype=float), np.asarray(rposvals, dtype=float)
         # Errors over electrodes 2-15 in both modes: the end values are either copies of their
-        # neighbours (tp_extend False) or only loosely constrained (tp_extend True). Always 14 values,
+        # neighbours (fit_end_electrodes False) or only loosely constrained (fit_end_electrodes True). Always 14 values,
         # which save_scenario_results relies on.
         rposerrs = np.subtract(rposvals[1:-1], fitrposvals[1:-1])
         survivalerrs = np.abs(np.subtract(survvals[1:-1], fitsurvvals[1:-1]))
