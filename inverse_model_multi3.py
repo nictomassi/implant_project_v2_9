@@ -38,7 +38,7 @@ from inverse_fit_io import load_scenario_or_subject_data, save_scenario_results,
 from inverse_fit_initial_guess import estimate_initial_guesses
 
 # User adjustable parameters
-fit_mode = 'survival'  # Which variable(s) to fit? Alternatives are 'combined', 'rpos' or 'survival'
+fit_mode = 'combined'  # Which variable(s) to fit? Alternatives are 'combined', 'rpos' or 'survival'
 if_plot = True  # Whether to plot output at end
 unsupervised = False  # If True, makes & saves summary plots but does not display them or wait for user input
 if_plot_guess_contours = False  # Option to plot initial guesses for parameters given to the fitting algorithm
