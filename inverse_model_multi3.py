@@ -38,11 +38,11 @@ from inverse_fit_io import load_scenario_or_subject_data, save_scenario_results,
 from inverse_fit_initial_guess import estimate_initial_guesses
 
 # User adjustable parameters
-fit_mode = 'combined'  # Which variable(s) to fit? Alternatives are 'combined', 'rpos' or 'survival'
+fit_mode = 'survival'  # Which variable(s) to fit? Alternatives are 'combined', 'rpos' or 'survival'
 if_plot = True  # Whether to plot output at end
 unsupervised = False  # If True, makes & saves summary plots but does not display them or wait for user input
 if_plot_guess_contours = False  # Option to plot initial guesses for parameters given to the fitting algorithm
-fit_tol = 0.1  # Fit tolerance for subject fits
+fit_tol = 0.05  # Fit tolerance for subject fits
 use_minimizer = True  # If true, uses the lmfit wrapper around scipy optimize. Otherwise, vanilla scipy.minimize
 if_save_npy = True
 
@@ -238,15 +238,20 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                     par.add('v_%i' % i, value=initvec[i], vary=False)
 
     elif fit_mode == 'survival':
-        pos_slack = 0.05  # amount by which we allow rpos to move
+        pos_slack = 0.02  # amount by which we allow rpos to move
         if use_fwd_model:
             rposvals = electrodes['rpos']
         else:
             rposvals = subject_data.subj_ct_data(subject)
         radius = 1.0
 
+        _, fitsurvvals = estimate_initial_guesses(thresh_summary_full, scen, mono_thr, tripol_thr,
+                                                            sig_vals, if_plot_guess_contours, use_fwd_model)
+
         if not fit_end_electrodes:
-            initvec = np.append(rposvals[1:-1], (np.ones(NELEC - 2) * 0.5))
+            # initvec = np.append(rposvals[1:-1], (np.ones(NELEC - 2) * 0.5))
+            initvec = np.append(rposvals[1:-1], fitsurvvals[1:-1])
+
             if use_minimizer:
                 for i, val in enumerate(initvec):  # place values in to the par object
                     if i < NELEC - 2:
@@ -271,7 +276,8 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                         lb, ub = 0.1, 1.0
                     par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
         else:
-            initvec = np.append(rposvals, (np.ones(NELEC) * 0.5))
+            # initvec = np.append(rposvals, (np.ones(NELEC) * 0.5))
+            initvec = np.append(rposvals, fitsurvvals)
             if use_minimizer:
                 for i, val in enumerate(initvec):  # place values in to the par object
                     if i < NELEC:
