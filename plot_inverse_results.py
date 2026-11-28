@@ -2,6 +2,7 @@
 #  This script takes the latest (from common_params.py) run and plots the results
 
 import csv
+import os
 import matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
 import scipy.stats as stats
@@ -144,12 +145,18 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                     np.nanmean(np.abs(tp_fit[inner] - tp_meas[inner]))) / 2.0
 
     yl = 'Threshold (dB)'
+    if flank_elect_vary == True:
+        fl_text = '; Flanks vary'
+    else:
+        fl_text = '; Flanks same'
+
     if use_fwd_model:
-        title_text = 'Known scenario thresholds: ' + this_case + '; mean thr error (dB): ' + '%.2f' % mean_thr_err
+        title_text = ('Known scenario thresholds: ' + this_case + '; mean thr error (dB): ' +
+                        '%.2f' % mean_thr_err + fl_text)
     else:
         title_text = ('Subject thresholds: ' + this_case + ' ' + RE_TEXT + ' ' + RI_TEXT + ' ' + TARG_TEXT +
                       '; mean thr error (dB): ' + '%.2f' % mean_thr_err + '\nMP: sigma = %.1f' % sig_vals[0] +
-                      ' TP: sigma = %.1f' % sig_vals[1])
+                      ' TP: sigma = %.1f' % sig_vals[1] + fl_text)
     axs[0].set(xlabel='Electrode number', ylabel=yl, title=title_text)
     axs[0].set_xlim(0, 17)
     axs[0].legend(loc='upper right', ncol=2)
@@ -251,7 +258,13 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                 list(focus_comb+1)
             ]
 
-            with open('electrode_selection_' + this_case + '.csv', 'w', newline='') as f:
+
+            # if needed, make electrode_selection directory
+            if not os.path.isdir(elect_select_dir):
+                os.makedirs(elect_select_dir)
+            # save selection choices
+            elect_sel_file = elect_select_dir + '/electrode_selection_' + this_case + '.csv'
+            with open(elect_sel_file, 'w', newline='') as f:
                 csv.writer(f).writerows(rows)
 
     if save_fig:
