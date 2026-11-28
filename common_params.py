@@ -42,8 +42,14 @@ electrodes = {'source': 'manual', 'timestamp': [], 'zpos': [], 'rpos': []}
 NEURONS = {'act_ctr': ACTR, 'act_stdrel': ACT_STDREL, 'nsurvival': [], 'sidelobe': 1, 'neur_per_clust': 10,
            'rlvl': [], 'rule': 'proportional', 'coef': 0.0, 'power': 1.0, 'thrtarg': THRTARG, 'M_targ': M_level_target}
 # For COEF convex: <0 | 0.4, 0.9  linear: 0 | 1; concave: >0 | 1.0, 1.8
+
+# Tripolar flanking electrodes. True: each flanker's field is taken at that flanker's own electrode distance.
+# False: both flankers are given the center electrode's distance (the model before 30 Oct 2026).
+# With False, fit_end_electrodes (below) can be False, since the end electrodes' positions then never
+# affect a fitted threshold.
+flank_elect_vary = True
 CHANNEL = {'source': 'manual', 'behavior': 0, 'number': range(0, NELEC), 'config': 'pTP', 'sigma': sigma_vals[0], 'alpha': 0.5,
-           'current': 10000000000.0}
+           'current': 10000000000.0, 'flank_elect_vary': flank_elect_vary}
 GRID = {'r': 0.1, 'th': 0.0, 'z': np.arange(0, 33, 0.01)}  # mm
 
 #
@@ -72,7 +78,7 @@ ct_uncertainty = 0.1  # uncertainty for CT values in case one wants to display i
 # other scenario names are considered to be synthetic and for use with the forward model
 
 global fit_end_electrodes
-fit_end_electrodes = True
+fit_end_electrodes = False
 # True:  positions and survival at the end electrodes (1 and 16) are free parameters of the fit.
 # False: electrodes 1 and 16 copy the position and survival of electrodes 2 and 15.
 # Either way only electrodes 2-15 are scored. Use True with the per-contact tripolar model in
@@ -122,7 +128,7 @@ global scenarios
 # scenarios = ['Gradual80R00', 'RampRposS80', 'RampRposSGradual80', 'S22','S29','S38','S40', 'S41','S42','S43','S46','S47','S48','S49R','S50','S52','S53','S54','S55','S56','S57']
 # scenarios = ['S29', 'S56']  # paper "poor fit" examples. Figure 8
 # scenarios = ['A002R', 'A005L', 'A014L', 'A022L', 'A022R', 'A023R', 'A024L']
-scenarios = ['S22']
+# scenarios = ['S22']
 # all subjects with CT data
 # scenarios = ['RampRposSGradual80', 'S22']
 # scenarios = ['Gradual80R00', 'RampRposS80', 'RampRposSGradual80', 'S42', 'S43']
@@ -137,7 +143,7 @@ scenarios = ['S22']
 # scenarios = ['A014L']
 # scenarios = ['A014L_constrained']
 # scenarios = ['A014L_constrained_corrected']
-# scenarios = ['A022L']
+scenarios = ['A014L', 'A022L', 'A023L', 'A029L', 'A039L']
 # scenarios = ['A022L_constrained']
 # scenarios = ['A022L_constrained_corrected']
 # scenarios = ['A022R']
@@ -160,6 +166,9 @@ FWDOUTPUTDIR = FWD_OUT_PRFIX + new_dir_suffix
 INV_OUT_PRFIX = 'INV_OUTPUT/'
 INVOUTPUTDIR = INV_OUT_PRFIX + new_dir_suffix
 vtable_dir = 'v_tables/'
+
+# directory for electrode selection
+elect_select_dir = 'elect_select/'
 
 if RE_TEXT == 'RE70':
     FIELDTABLE = '14September2024_MedResolution_Rext70_nonans.dat'
