@@ -49,13 +49,21 @@ def cylinder3d_makeprofile(field_table, field_params, sim_params):
             
         v_interp = []
         if sigma > 0.0:  # tripolar
-            # Each contact's field is taken at that contact's own radial position (flanker, centre,
-            # flanker), matching vloci below. Tripolar is never computed for the end electrodes, so
-            # eidx - 1 and eidx + 1 always exist. In the 2D forward model rpos is a single value, and
-            # cylinder_interpolate then uses it for all three contacts, so the 2D maps are unchanged.
-            # (Before 30 Oct 2026 all three contacts used the centre electrode's radial position.)
-            v_interp = [cylinder_interpolate(field_table, field_params, sim_params, eidx + k)
-                        for k in (-1, 0, 1)]
+            # sim_params['channel']['flank_elect_vary'] (set in common_params.py as flank_elect_vary):
+            #   True:  each contact's field is taken at that contact's own radial position (flanker,
+            #          centre, flanker), matching vloci below. Tripolar is never computed for the end
+            #          electrodes, so eidx - 1 and eidx + 1 always exist.
+            #   False: both flankers use the centre electrode's radial position (the model before
+            #          30 Oct 2026).
+            # Missing from sim_params (e.g. one saved before this option existed) -> True.
+            # In the 2D forward model rpos is a single value, and cylinder_interpolate then uses it for
+            # all three contacts, so the 2D maps are the same either way.
+            if sim_params['channel'].get('flank_elect_vary', True):
+                v_interp = [cylinder_interpolate(field_table, field_params, sim_params, eidx + k)
+                            for k in (-1, 0, 1)]
+            else:
+                v_center = cylinder_interpolate(field_table, field_params, sim_params, eidx)
+                v_interp = [v_center, v_center, v_center]
             vloci = sim_params['electrodes']['zpos'][eidx + np.array([-1, 0, 1])]
         else:  # skip some processing steps for monopolar condition
             v_interp.append(np.zeros(field_table.shape[1]))
