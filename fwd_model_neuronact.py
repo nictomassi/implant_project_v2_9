@@ -18,7 +18,10 @@ import cylinder3d_makeprofile as c3dm
 import calc_ecap as c_ecap
 from common_params import *
 from subject_data_xlsx import subj_thr_data_xlsx
-# from obsolete.paper_figures import use_fwd_model
+
+# plot configurations
+plt.rcParams['axes.spines.top'] = False
+plt.rcParams['axes.spines.right'] = False
 
 fit_mode = 'combined'
 
@@ -57,6 +60,8 @@ def fwd_model_neuron_act():
 
 
     if_plot = True  # Whether to plot the results
+    # For A031 data
+    sigma_vals = [0.5, 0.9]
     n_sig = len(sigma_vals)
     use_fwd_model = False
     # n_sig = len(all_sigs)
@@ -81,17 +86,27 @@ def fwd_model_neuron_act():
             # Columns N ('Windowed SGN count) and Q ('dist') of A031_SGN_Data_v2.xlsx; empty cells become NaN
             # custom code for A031
             espace = 1.1
-            df = pd.read_excel('A031_SGN_Data_v2.xlsx', usecols='O,Q,R,S', header=0)
-            # sgn_1to1 = df.iloc[:, 0].to_numpy(dtype=float)
-            sgn_window = df.iloc[:, 0].to_numpy(dtype=float)
+            # df = pd.read_excel('A031_SGN_Data_v2.xlsx', usecols='O,Q,R,S', header=1)
+            df_orig = pd.read_excel('Maps_SGNs_Distances_7Dec2026_mod.xlsx', sheet_name='2641-A031', usecols='B,D,F,H,G,I,M,N', header=0)
+            df = df_orig[::-1].reset_index(drop=True)  # reverse the order of rows to be apex to base
+            elec_pos = df.iloc[:, 0].to_numpy(dtype=float)
 
-            dist = df.iloc[:, 1].to_numpy(dtype=float)
-            A031_thr_mp = df.iloc[:, 2].to_numpy(dtype=float)
+            # # compensate for spreadsheet with donor data using 1-based electrode numbering
+            st_idx = np.argwhere(elec_pos == 1)[0][0]
+            # for idx, val in enumerate(elec_pos[st_idx:]):
+            #     elec_pos[idx + st_idx] = np.int64(elec_pos[idx + st_idx] -1)
+
+            sgn_profile = df.iloc[:, 1].to_numpy(dtype=float)
+            # sgn_profile = df.iloc[:, 0].to_numpy(dtype=float)  # left over from when we were using a windowed avg
+
+            dist = df.iloc[2:-2, 2].to_numpy(dtype=float)
+            A031_thr_mp = df.iloc[:, 7].to_numpy(dtype=float)
             A031_thr_tp = df.iloc[:, 3].to_numpy(dtype=float)
+            A031_mcl = df.iloc[:, 6].to_numpy(dtype=float)
             data_filename = INVOUTPUTDIR + scenario + '_fitResults_' + fit_mode + '.npy'
             results = np.load(data_filename, allow_pickle=True)
             n_core = 10 if use_fwd_model else 11
-            overall_offset_db = results[n_core] if len(results) > n_core else np.nan
+            # overall_offset_db = results[n_core] if len(results) > n_core else np.nan
             # sig_vals is the [monopolar, tripolar] sigma pair this run was actually fit with. Use it for the
             # title -- common_params.sigma_vals is only the global default and doesn't reflect the sigmas
             # chosen per subject (e.g. from subject_data_xlsx.py).
@@ -103,7 +118,8 @@ def fwd_model_neuron_act():
             # get this from the Excel sheet
             # retval = subj_thr_data_xlsx(scenario)
             thr_data = {'thrmp_db': A031_thr_mp, 'thrmp': np.power(10, (A031_thr_mp/20.0)),
-                        'thrtp_db': A031_thr_tp, 'thrtp': np.power(10, (A031_thr_tp/20.0)), 'thrtp_sigma': TP_SIGMA}
+                        'thrtp_db': A031_thr_tp, 'thrtp': np.power(10, (A031_thr_tp/20.0)), 'thrtp_sigma': TP_SIGMA,
+                        'mcl_db': A031_mcl, 'mcl': np.power(10, (A031_mcl/20.0))}
             # sig_vals = retval[2]
             # espace = retval[3]
             elec_midpoint = GRID['z'][-1]/2.0  # electrode array midpoint
@@ -111,8 +127,16 @@ def fwd_model_neuron_act():
             array_mid = (array_base[0] + array_base[-1])/2.0
             electrodes['zpos'] = (elec_midpoint - array_mid) + array_base
             # Get survival values for all 330 clusters from the 16 values at electrode positions.
-            NEURONS['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'], sgn_window[0:16]/200,
-                                                       sim_params['grid']['z'])
+            # Note that surv_full makes the assumption that neuronal density continues past each end electrode
+            # at the end electrode value, but in this case, we have real densities beyond the end electrodes
+            # So we need to override the values returned by surv_full
+
+            # first normalize to go from # of neurons per "bin" to fractional survival per bin
+            prof_tot = np.sum(sgn_profile)
+            norm_tot = len(sim_params['grid']['z'])
+            sgn_density = sgn_profile / norm_tot
+            NEURONS['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'], sgn_density,
+                                                       sim_params['grid']['z'], start_bin = st_idx)
             sim_params['neurons'] = NEURONS
 
             # Calculate neuronal activation profile and total
@@ -120,9 +144,33 @@ def fwd_model_neuron_act():
         else:  # set up for an artificial scenario
             use_fwd_model = True
 
+        # First plot neuronal density
+        fig0, axs0 = plt.subplots(1, 1)
+        plt.plot(elec_pos, sgn_density, 'bo-', label='SGN')
+        axs0.set_xticks(elec_pos[2:-2])
+        fig0.suptitle('Fractional neuronal density')
+        axs0.set_xlabel('Electrode number')
+        axs0.set_ylabel('Fractional neuronal density')
 
+        plt.plot((1, 16), (-0.02, -0.02), 'b-', linewidth=5)
+        axs0_5 = axs0.twinx()
+        axs0.spines.right.set_visible(True)
+        axs0_5.plot(np.arange(NELEC)+1, dist, 'ko')
+        axs0_5.set_ylabel('Distance (mm)')
+        axs0_5.set_ylim(0, 2.0)
+        plt.show()
 
-# Now do the main calculation of neuronal activation for each electrode for the stim levels
+        # next plot the threshold data at sigma = 0.5
+        fig_th, axs_th = plt.subplots(1, 1)
+        axs_th.plot(elec_pos, thr_data['thrmp_db'], 'go-', label='Threshold: Sigma = ' + f"{sig_vals[0]:0.1f}")
+        axs_th.plot(elec_pos, thr_data['thrtp_db'], 'ro-', label='Threshold: Sigma = ' + f"{sig_vals[1]:0.1f}")
+        axs_th.plot(elec_pos, thr_data['mcl_db'], 'bo-', label='MCL')
+        axs_th.set_xticks(elec_pos)
+        axs_th.set_xlabel('Electrode')
+        axs_th.set_ylabel('Stimulus intensity (dB)')
+        axs_th.legend()
+        plt.plot()
+    # Now do the main calculation of neuronal activation for each electrode for the stim levels
         # Additional setup
         RUN_INFO['scenario'] = scenario
         RUN_INFO['run_time'] = datetime.datetime.now()
@@ -136,9 +184,9 @@ def fwd_model_neuron_act():
         sim_params['grid'] = GRID
         sim_params['run_info'] = RUN_INFO
 
-        ncounts = np.zeros((n_sig, NELEC))
-        neural_profile = np.zeros((n_sig, NELEC, n_z))
-        active_profile = np.zeros((n_sig, NELEC, n_z))
+        ncounts = np.zeros((n_sig+1, NELEC))
+        neural_profile = np.zeros((n_sig+1, NELEC, n_z))
+        active_profile = np.zeros((n_sig+1, NELEC, n_z))
 
         for i in range(NELEC):
             for idx, this_sig in enumerate(sigma_vals):
@@ -152,44 +200,80 @@ def fwd_model_neuron_act():
                         aprofile = c3dm.cylinder3d_makeprofile(act_vals, fp, sim_params)
                         e_field = abs(aprofile)  # uV^2/mm^2
                         ncounts[idx, i], neural_profile[idx, i, :], active_profile[idx, i, :] =(
-                            thr_f.thr_function(thr_data['thrmp'][i], e_field, sim_params))
-
-
-                else:
+                            thr_f.thr_function(thr_data['thrmp'][i+st_idx], e_field, sim_params))
+                    # print('i = ', i, ' called thr_func with current: ', thr_data['thrtp_db'][i + st_idx])
+                else:  # monopolar
                     # get neuron count and neuronal activation for this electrode
                     sim_params['channel']['number'] = i
                     aprofile = c3dm.cylinder3d_makeprofile(act_vals, fp, sim_params)
                     # This is the biophysically correct behavior, to include sidelobes
                     e_field = abs(aprofile)  # uV^2/mm^2
                     ncounts[idx, i], neural_profile[idx, i, :], active_profile[idx, i, :] =(
-                        thr_f.thr_function(thr_data['thrmp'][i], e_field, sim_params))
+                        thr_f.thr_function(thr_data['thrmp'][i+st_idx], e_field, sim_params))
+                    # print('i = ', i, ' called thr_func with current: ', thr_data['thrmp_db'][i+st_idx], ' ncounts: ',
+                    #       ncounts[idx, i])
 
+        # MCL. This is clumsy and repeats code from above.
+        this_sig = 0.5
+        for i in range(NELEC):
+            sim_params['channel']['sigma'] = this_sig
+            if this_sig > 0.0 and (i == 0 or i == NELEC - 1):
+                pass
+            else:
+                # get neuron count and neuronal activation for this electrode
+                sim_params['channel']['number'] = i
+                aprofile = c3dm.cylinder3d_makeprofile(act_vals, fp, sim_params)
+                e_field = abs(aprofile)  # uV^2/mm^2
+                ncounts[n_sig, i], neural_profile[n_sig, i, :], active_profile[n_sig, i, :] = (
+                    thr_f.thr_function(thr_data['mcl'][i + st_idx], e_field, sim_params))
         # prepare the plot
-        fig, axs = plt.subplots(1, 1)
-        text = 'Sigma vals: ' + str(sigma_vals[0]) + ' and ' + str(sigma_vals[1])
-        fig.suptitle(scenario + text)
-        axs.set_ylabel('Neurons activated')
+        fig1, axs1 = plt.subplots(1, 1)
+        mean_cnt_mp = np.mean(ncounts[0, :])
+        mean_cnt_tp = np.mean(ncounts[1, :])
+        mean_cnt_mcl = np.mean(ncounts[2, :])
+        text = (' Avg # neurons activated\n Thresholds: sigma = ' + str(sigma_vals[0]) + ': ' + f"{mean_cnt_mp:.0f}" +
+                '; and sigma = ' + str(sigma_vals[1]) + ': ' + f"{mean_cnt_tp:.0f}" + '. MCL: ' + f"{mean_cnt_mcl:.0f}")
+        # text = (' Sigma vals: ' + str(sigma_vals[0]) + ' and ' + str(sigma_vals[1]) + '\nAvg # neurons activated: '
+        #     + f"{mean_cnt_mp:.0f}" + '; ' + f"{mean_cnt_tp:.0f}" + ' MCL: ' + f"{mean_cnt_mcl:.0f}")
+        fig1.suptitle(scenario + text)
+        axs1.set_ylabel('Neurons activated')
 
+        if sigma_vals[0] == 0:
+            axs1.plot(np.arange(NELEC)+0.9, ncounts[0, :], 'o', color='green', label="Monopolar")
+            axs1.plot(np.arange(NELEC) + 1, ncounts[n_sig, :], 'o', color='blue', label="MCL")
+        else:
+            axs1.plot(np.arange(NELEC-2) + 1.9, ncounts[0, 1:-1], 'o', color='green', label=("Sigma: " + f"{sigma_vals[0]:.1f}"))
+            axs1.plot(np.arange(NELEC-2) + 2, ncounts[n_sig, 1:-1], 'o', color='blue', label="MCL")
 
-        axs.plot(np.arange(NELEC) + 1, ncounts[0, :], 'o', color='green')
-        axs.plot(np.arange(NELEC) + 1, ncounts[1, :], 'o', color='red')
+        axs1.plot(np.arange(NELEC-2)+2.1, ncounts[1, 1:-1], 'o', color='red', label="Tripolar")
+
+        # Lines indicating means
+        axs1.plot([1, 16], [mean_cnt_mp, mean_cnt_mp], '--', color='green')
+        axs1.plot([1, 16], [mean_cnt_tp, mean_cnt_tp], '--', color='red')
+        axs1.plot([1, 16], [mean_cnt_mcl, mean_cnt_mcl], '--', color='blue')
+        axs1.set_xlabel('Electrode')
+        axs1.legend()
 
         plt.show()
 
         # second plot for neural activation
         fig2, axs2 = plt.subplots(1, 1)
-        text = 'Activation values'
+        text = ' Active neurons/cluster'
         fig2.suptitle(scenario + text)
-        axs2.set_ylabel('Neurons activated')
+        axs2.set_ylabel('Active neurons')
         axs2.set_xlabel('Cochlear position (mm)')
-        axs2.plot(sim_params['grid']['z'], neural_profile[0, 1, :], color='blue')
+        # axs2.plot(sim_params['grid']['z'], neural_profile[0, 1, :], color='blue')
         axs2.plot(sim_params['grid']['z'], sim_params['neurons']['nsurvival'], color='red')
+
+        # add dots to indicate each bin
+        # don't show ends with values of zero
+        # Relabel x axis to say Rosenthal's canal
         plt.show()
 
-        # third plot: ridgeline of the activation profiles for all electrodes, each offset vertically.
+        # fourth plot: ridgeline of the activation profiles for all electrodes, each offset vertically.
         # One panel per sigma value (MP, TP). Electrode 1 is at the bottom; lower ridges are drawn in
         # front of higher ones. TP end electrodes are not calculated, so they show as flat lines.
-        ridge_overlap = 0.6  # 0 = no overlap between neighbouring ridges; larger = more overlap
+        ridge_overlap = 0.6  # 0 = no overlap between neighboring ridges; larger = more overlap
         z = sim_params['grid']['z']
         peak = np.nanmax(neural_profile)
         offset = peak * (1.0 - ridge_overlap) if peak > 0 else 1.0
@@ -202,15 +286,19 @@ def fwd_model_neuron_act():
         for idx, this_sig in enumerate(sigma_vals):
             ax = axs3[0, idx]
             for i in range(NELEC - 1, -1, -1):  # top ridge first so lower ridges overlap it
-                base = i * offset
-                color = cmap(i / (NELEC - 1))
-                zord = 2 * (NELEC - i)
-                ax.fill_between(z, base, base + neural_profile[idx, i, :], color='white', zorder=zord)
-                ax.plot(z, base + neural_profile[idx, i, :], color=color, lw=1.2, zorder=zord + 1)
-                ax.plot([x_lo, x_hi], [base, base], color='lightgray', lw=0.5, zorder=zord - 1)
-                ax.plot(electrodes['zpos'][i], base, '|', color=color, ms=6, zorder=zord + 1)  # electrode site
-                count_text = f"{ncounts[idx, i]:.0f}"
-                ax.text(25, base, count_text, ha='center', va='bottom', fontsize=12, color='black')
+            # for i in [1]:  # top ridge first so lower ridges overlap it
+                if this_sig >= 0 and (i == 0 or i == (NELEC - 1)):
+                    pass
+                else:  # non end electrodes
+                    base = i * offset
+                    color = cmap(i / (NELEC - 1))
+                    zord = 2 * (NELEC - i)
+                    ax.fill_between(z, base, base + neural_profile[idx, i, :], color='white', zorder=zord)
+                    ax.plot(z, base + neural_profile[idx, i, :], color=color, lw=1.2, zorder=zord + 1)
+                    ax.plot([x_lo, x_hi], [base, base], color='lightgray', lw=0.5, zorder=zord - 1)
+                    ax.plot(electrodes['zpos'][i], base, '|', color=color, ms=6, zorder=zord + 1)  # electrode site
+                    count_text = f"{ncounts[idx, i]:.0f}"
+                    ax.text(25, base, count_text, ha='center', va='bottom', fontsize=12, color='black')
             ax.set_title(('MP' if this_sig == 0 else 'TP') + ' (sigma = %.1f)' % this_sig)
             ax.set_xlabel('Cochlear position (mm)')
             ax.set_xlim(x_lo, x_hi)
@@ -218,7 +306,7 @@ def fwd_model_neuron_act():
         axs3[0, 0].set_yticks(np.arange(NELEC) * offset)
         axs3[0, 0].set_yticklabels(np.arange(NELEC) + 1)
         axs3[0, 0].tick_params(axis='y', length=0)
-        axs3[0, 0].set_ylabel('Electrode (ridge height = neurons activated)')
+        axs3[0, 0].set_ylabel('Electrode (ridge height = neurons activated/bin)')
         # vertical scale bar so the ridge heights can be read
         # bar length: the largest 1, 2 or 5 x 10^n that fits in one offset step
         mag = 10.0 ** np.floor(np.log10(offset))
@@ -231,6 +319,26 @@ def fwd_model_neuron_act():
         fig3.tight_layout()
         os.makedirs(FWDOUTPUTDIR, exist_ok=True)
         fig3.savefig(FWDOUTPUTDIR + scenario + '_activation_ridgeline.png', dpi=200)
+        axs3[0, 0].text(21, 21, '# neurons', fontsize=12)
+        axs3[0, -1].text(21, 21, '# neurons', fontsize=12)
+        plt.show()
+
+        # Another plot: neurons activated v. density
+        fig_scat, axs_scat = plt.subplots(1, 1)
+        axs_scat.plot(sgn_density[3:-3], ncounts[0, 1:-1], 'og', label=r'Thr. $\sigma=0.5$')
+        axs_scat.plot(sgn_density[3:-3], ncounts[1, 1:-1], 'or', label=r'Thr. $\sigma=0.9$')
+        axs_scat.set_xlabel('Fractional neuronal density')
+        axs_scat.set_ylabel('Neurons activated')
+        axs_scat.legend()
+        plt.show()
+
+        # Another plot: neurons activated v. distance
+        fig_scat, axs_scat = plt.subplots(1, 1)
+        axs_scat.plot(dist[1:-1], ncounts[0, 1:-1], 'og', label=r'Thr. $\sigma=0.5$')
+        axs_scat.plot(dist[1:-1], ncounts[1, 1:-1], 'or', label=r'Thr. $\sigma=0.9$')
+        axs_scat.set_xlabel('Electrode distance (mm)')
+        axs_scat.set_ylabel('Neurons activated')
+        axs_scat.legend()
         plt.show()
 
         # Write a csv file
