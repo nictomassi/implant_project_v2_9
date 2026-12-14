@@ -50,7 +50,7 @@ def build_sim_params(scenario):
 
     sim_params['electrodes']['zpos'] = zpos
     sim_params['electrodes']['rpos'] = rpos_vals
-    sim_params['neurons']['nsurvival'] = surv_full.surv_full(zpos, surv_vals, grid['z'])
+    sim_params['neurons']['nsurvival'] = surv_full.surv_full(zpos, surv_vals, grid['z'], 0)
     sim_params['run_info']['scenario'] = scenario
     return sim_params, surv_vals, espace
 
