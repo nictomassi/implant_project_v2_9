@@ -100,7 +100,8 @@ def fwd_model_5(mode):
         thr_sim_db[:] = np.nan
 
         # Get survival values for all 330 clusters from the 16 values at electrode positions.
-        NEURONS['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'], surv_vals, sim_params['grid']['z'])
+        NEURONS['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
+                                                   surv_vals, sim_params['grid']['z'], 0)
         sim_params['neurons'] = NEURONS
         #  Sanity check. Could add other sanity checks here
         if sim_params['grid']['r'] < 1:
