@@ -77,7 +77,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         tempsurv2[0] = tempsurv2[1]
         tempsurv2[-1] = tempsurv2[-2]
         sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
-                                                                 tempsurv2, sim_params['grid']['z'])
+                                                                 tempsurv2, sim_params['grid']['z'], 0)
 
     else:  # if fit_end_electrodes is true:
         for i in range(0, nel):
@@ -93,7 +93,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         # (Before 2 Nov 2026 two lines here, mistakenly inside the loop, overwrote the end survival
         # values with their neighbours', so end survival was never actually fitted.)
         sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'],
-                                                                 tempsurv, sim_params['grid']['z'])
+                                                                 tempsurv, sim_params['grid']['z'], 0)
 
     # Set up to calculate desired variables
     sim_params['channel']['sigma'] = sigvals[0]
@@ -348,7 +348,7 @@ def run_fit_and_extract(par, sig_vals, fp, act_vals, thr_data):
 
     sim_params['electrodes']['rpos'] = fitrposvals
     sim_params['neurons']['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'], fitsurvvals,
-                                                             sim_params['grid']['z'])
+                                                             sim_params['grid']['z'], 0)
 
     sim_params['channel']['sigma'] = sig_vals[0]
     sim_params['channel']['behavior'] = 0
