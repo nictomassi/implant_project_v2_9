@@ -81,7 +81,7 @@ def _process_surv_row(j, surv, rpos_vals, all_sig_vals, na_sig, ndim, mcl_idx, a
 
     # Get survival values for all neuron clusters from the single survival value for this row
     sim_params['neurons']['nsurvival'] = surv_full.surv_full(
-        sim_params['electrodes']['zpos'], np.ones(nel) * surv, sim_params['grid']['z'])
+        sim_params['electrodes']['zpos'], np.ones(nel) * surv, sim_params['grid']['z'], 0)
 
     for k, rpos in enumerate(rpos_vals):
         sim_params['electrodes']['rpos'] = rpos
