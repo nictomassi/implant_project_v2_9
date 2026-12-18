@@ -102,6 +102,8 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
         e_txt = '085'
     elif espace == 1.1:
         e_txt = '110'
+    elif espace == 0.975:
+        e_txt = '0975'
     else:
         e_txt = 'xxx'
     es_text = '_espace_' + e_txt

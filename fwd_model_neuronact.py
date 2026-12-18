@@ -9,6 +9,7 @@ import os
 import csv
 import matplotlib.pyplot as plt
 import pandas as pd
+from scipy import stats
 
 #  These are local to this project
 import set_scenario as s_scen
@@ -85,7 +86,7 @@ def fwd_model_neuron_act():
 
             # Columns N ('Windowed SGN count) and Q ('dist') of A031_SGN_Data_v2.xlsx; empty cells become NaN
             # custom code for A031
-            espace = 1.1
+            espace = 0.975
             # df = pd.read_excel('A031_SGN_Data_v2.xlsx', usecols='O,Q,R,S', header=1)
             df_orig = pd.read_excel('Maps_SGNs_Distances_7Dec2026_mod.xlsx', sheet_name='2641-A031', usecols='B,D,F,H,G,I,M,N', header=0)
             df = df_orig[::-1].reset_index(drop=True)  # reverse the order of rows to be apex to base
@@ -133,8 +134,9 @@ def fwd_model_neuron_act():
 
             # first normalize to go from # of neurons per "bin" to fractional survival per bin
             prof_tot = np.sum(sgn_profile)
-            norm_tot = len(sim_params['grid']['z'])
-            sgn_density = sgn_profile / norm_tot
+            # norm_tot = len(sim_params['grid']['z'])
+            norm_neur_per_elec = 1000 * espace
+            sgn_density = sgn_profile / norm_neur_per_elec
             NEURONS['nsurvival'] = surv_full.surv_full(sim_params['electrodes']['zpos'], sgn_density,
                                                        sim_params['grid']['z'], start_bin = st_idx)
             sim_params['neurons'] = NEURONS
@@ -337,6 +339,32 @@ def fwd_model_neuron_act():
         axs_scat.plot(dist[1:-1], ncounts[0, 1:-1], 'og', label=r'Thr. $\sigma=0.5$')
         axs_scat.plot(dist[1:-1], ncounts[1, 1:-1], 'or', label=r'Thr. $\sigma=0.9$')
         axs_scat.set_xlabel('Electrode distance (mm)')
+        axs_scat.set_ylabel('Neurons activated')
+        axs_scat.legend()
+        plt.show()
+
+        # Another plot: neurons activated v. tripolar threshold
+        fig_scat, axs_scat = plt.subplots(1, 1)
+        axs_scat.plot(A031_thr_tp[3:-3], ncounts[1, 1:-1], 'or', label=r'Thr. $\sigma=0.9$')
+        axs_scat.set_xlabel('Threshold (dB)')
+        axs_scat.set_ylabel('Neurons activated')
+        axs_scat.legend()
+
+
+        res = stats.linregress(A031_thr_tp[3:-3], ncounts[1, 1:-1])
+        axs_scat.plot((40, 58), ((res.intercept + (40 * res.slope), (res.intercept + (58 * res.slope)))), '.--',
+                     color='black')
+        plt.show()
+        print(f"Slope: {res.slope:.4f} ± {res.stderr:.4f}")
+        print(f"Intercept: {res.intercept:.4f} ± {res.intercept_stderr:.4f}")
+        print(f"R-squared: {res.rvalue ** 2:.4f}")
+        print(f"p-value: {res.pvalue:.4e}")
+
+        # Another plot: neurons activated v. mp-TP difference
+        fig_scat, axs_scat = plt.subplots(1, 1)
+        axs_scat.plot(A031_thr_tp[3:-3]-A031_thr_mp[3:-3], ncounts[0, 1:-1], 'og', label='MP')
+        axs_scat.plot(A031_thr_tp[3:-3]-A031_thr_mp[3:-3], ncounts[1, 1:-1], 'or', label='TP')
+        axs_scat.set_xlabel('TP-MP difference (dB)')
         axs_scat.set_ylabel('Neurons activated')
         axs_scat.legend()
         plt.show()

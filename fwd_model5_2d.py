@@ -131,7 +131,7 @@ def fwd_model_2d(mode):
     ec_thresh = 300  # neurons; ecap growth curve threshold target
     # TODO:  now loops on espace values. Looping can now be removed from the param_survey script
     if mode == 'main':
-        espace_range = [0.85, 1.1]
+        espace_range = [0.85, 1.1, 0.975]
 
         pass  # proceed as normal
     elif mode == 'survey':
@@ -204,6 +204,8 @@ def fwd_model_2d(mode):
                 e_txt = '085'
             elif this_es == 1.1:
                 e_txt = '110'
+            elif this_es == 0.975:
+                e_txt = '0975'
             else:
                 e_txt = 'xxx'
             es_text = '_espace_' + e_txt

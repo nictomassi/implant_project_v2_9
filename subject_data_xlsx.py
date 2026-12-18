@@ -41,7 +41,7 @@ XLSX_FILE = Path(__file__).parent / 'A_subject_data_2026_09_23.xlsx'
 # Electrode spacing (mm) isn't stored in the workbook. This mirrors subject_data.py: 0.85 for
 # every A subject except A022L/A022R (1.1). Add a subject here to override the default.
 DEFAULT_ESPACE = 0.85
-ESPACE_BY_SUBJECT = {'A022L': 1.1, 'A022R': 1.1}
+ESPACE_BY_SUBJECT = {'A022L': 1.1, 'A022R': 1.1, 'A031': 0.975}
 
 # Sigma pairs (monopolar, tripolar) in order of preference; the latest complete data at each sigma is
 # used, even when it is older than that of another sigma.
