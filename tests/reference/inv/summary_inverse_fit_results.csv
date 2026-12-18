@@ -1,0 +1,11 @@
+Scenario/subject,Mean MP Threshold Error,Mean TP Threshold Error,Position Error,Density error,Dist correlation,Dist corr p
+Gradual80R00,0.0000,0.0000,0.0000,0.0000,nan,nan
+RampRposS80,0.0435,0.0479,0.0145,0.0626,0.9986,0.00000
+RampRposSGradual80,0.0532,0.0570,0.0174,0.0689,0.9983,0.00000
+subject_2596,0.0405,0.1176,0.0934,0.0587,0.9793,0.00000
+S22,0.4866,0.5358,0.5453,nan,0.1175,0.68908
+S40,0.3391,0.0990,0.3262,nan,0.6842,0.00696
+A039L,0.3926,0.1940,nan,nan,0.0000,0.00000
+ 
+Summary. Mean rpos error for scenarios (vs. true position): 0.031 (from 4 of 4 with known positions)
+Summary. Mean rpos error for subjects (vs. CT estimate): 0.436 (from 2 of 3 with known positions)

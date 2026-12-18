@@ -1,0 +1,96 @@
+{
+ "made": "2026-12-18T12:08:32",
+ "git": "25b330d (with uncommitted changes)",
+ "python": "3.9.6",
+ "numpy": "2.0.2",
+ "files": [
+  "elect_select/electrode_selection_A039L.csv",
+  "elect_select/electrode_selection_S22.csv",
+  "elect_select/electrode_selection_S40.csv",
+  "fwd/FwdModelOutput_mp_mcl_Gradual80R00.csv",
+  "fwd/FwdModelOutput_mp_mcl_RampRposS80.csv",
+  "fwd/FwdModelOutput_mp_mcl_RampRposSGradual80.csv",
+  "fwd/FwdModelOutput_mp_mcl_subject_2596.csv",
+  "fwd/FwdModelOutput_thresh_Gradual80R00.csv",
+  "fwd/FwdModelOutput_thresh_RampRposS80.csv",
+  "fwd/FwdModelOutput_thresh_RampRposSGradual80.csv",
+  "fwd/FwdModelOutput_thresh_subject_2596.csv",
+  "inv/A039L_fitResults_combined.npy",
+  "inv/Gradual80R00_fitResults_combined.npy",
+  "inv/RampRposS80_fitResults_combined.npy",
+  "inv/RampRposSGradual80_fitResults_combined.npy",
+  "inv/S22_fitResults_combined.npy",
+  "inv/S40_fitResults_combined.npy",
+  "inv/subject_2596_fitResults_combined.npy",
+  "inv/summary_inverse_fit_results.csv",
+  "maps2d/2D_0_0_STDR0_6_espace_085.csv",
+  "maps2d/2D_0_0_STDR0_6_espace_0975.csv",
+  "maps2d/2D_0_0_STDR0_6_espace_110.csv",
+  "maps2d/2D_0_5_STDR0_6_espace_085.csv",
+  "maps2d/2D_0_5_STDR0_6_espace_0975.csv",
+  "maps2d/2D_0_5_STDR0_6_espace_110.csv",
+  "maps2d/2D_0_8_STDR0_6_espace_085.csv",
+  "maps2d/2D_0_8_STDR0_6_espace_0975.csv",
+  "maps2d/2D_0_8_STDR0_6_espace_110.csv",
+  "maps2d/2D_0_9_STDR0_6_espace_085.csv",
+  "maps2d/2D_0_9_STDR0_6_espace_0975.csv",
+  "maps2d/2D_0_9_STDR0_6_espace_110.csv",
+  "maps2d/MP_mcl_2D_STDR0_6_espace_085.csv",
+  "maps2d/MP_mcl_2D_STDR0_6_espace_0975.csv",
+  "maps2d/MP_mcl_2D_STDR0_6_espace_110.csv"
+ ],
+ "settings": {
+  "NELEC": 16,
+  "R_EXT": 250.0,
+  "R_INT": 70.0,
+  "THRTARG": 100,
+  "M_level_target": 500,
+  "ACTR": 100,
+  "ACT_STDREL": 0.6,
+  "sigma_vals": [
+   0.0,
+   0.9
+  ],
+  "all_sigs": [
+   0.0,
+   0.5,
+   0.8,
+   0.9
+  ],
+  "TP_SIGMA": 0.9,
+  "fit_end_electrodes": false,
+  "flank_elect_vary": true,
+  "fit_measures": {
+   "mp": 1.0,
+   "tp": 1.0,
+   "mp_mcl": 0.0,
+   "ecap": 0.0
+  },
+  "all_measures": {
+   "threshold": true,
+   "mp_mcl": true
+  },
+  "FIELDTABLE": "v_tables/18October2026_MedResolution_Rext250_Rint70_quadvec.dat",
+  "NEURONS": {
+   "act_ctr": 100,
+   "act_stdrel": 0.6,
+   "sidelobe": 1,
+   "neur_per_clust": 10,
+   "rule": "proportional",
+   "coef": 0.0,
+   "power": 1.0,
+   "thrtarg": 100,
+   "M_targ": 500
+  },
+  "CHANNEL": {
+   "source": "manual",
+   "config": "pTP",
+   "alpha": 0.5,
+   "current": 10000000000.0,
+   "flank_elect_vary": true
+  },
+  "fit_mode": "combined",
+  "fit_tol": 0.05,
+  "use_minimizer": true
+ }
+}
