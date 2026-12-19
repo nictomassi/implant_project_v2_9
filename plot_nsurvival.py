@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import matplotlib.pyplot as plt
 import common_params as cp
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 import set_scenario as s_scen
 import surv_full
 
@@ -40,23 +41,20 @@ def build_sim_params(scenario):
 
     sim_params = cp.sim_params
     grid = sim_params['grid']
-    [surv_vals, rpos_vals, espace] = s_scen.set_scenario(scenario, cp.NELEC)
+    [surv_vals, rpos_vals, array] = s_scen.set_scenario(scenario, cp.NELEC)
     surv_vals = np.asarray(surv_vals, dtype=float)
 
-    elec_midpoint = grid['z'][-1] / 2.0  # electrode array midpoint
-    array_base = -(np.arange(cp.NELEC - 1, -1, -1) * espace)
-    array_mid = (array_base[0] + array_base[-1]) / 2.0
-    zpos = (elec_midpoint - array_mid) + array_base
+    zpos = ea.zpos_for_array(array, grid['z'], cp.NELEC)  # array centred on the grid
 
     sim_params['electrodes']['zpos'] = zpos
     sim_params['electrodes']['rpos'] = rpos_vals
     sim_params['neurons']['nsurvival'] = surv_full.surv_full(zpos, surv_vals, grid['z'], 0)
     sim_params['run_info']['scenario'] = scenario
-    return sim_params, surv_vals, espace
+    return sim_params, surv_vals, array
 
 
 def plot_nsurvival(scenario, save_fig=True, show=True):
-    sim_params, surv_vals, espace = build_sim_params(scenario)
+    sim_params, surv_vals, array = build_sim_params(scenario)
     z = sim_params['grid']['z']
     zpos = sim_params['electrodes']['zpos']
     nsurv = sim_params['neurons']['nsurvival']
@@ -72,7 +70,7 @@ def plot_nsurvival(scenario, save_fig=True, show=True):
     ax.set_ylabel('Fractional neuronal density')
     ax.set_ylim(-0.02, 1.08)
     ax.set_xlim(z[0], z[-1])
-    ax.set_title('Neuronal density vs. nsurvival: ' + scenario + '  (electrode spacing %.2f mm)' % espace)
+    ax.set_title('Neuronal density vs. nsurvival: ' + scenario + '  (' + array + ' array)')
     ax.legend(loc='lower right', frameon=False)
     ax.spines[['top', 'right']].set_visible(False)
     fig.tight_layout()

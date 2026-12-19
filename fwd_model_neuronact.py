@@ -6,19 +6,16 @@
 import pickle
 import datetime
 import os
-import csv
 import matplotlib.pyplot as plt
 import pandas as pd
 from scipy import stats
 
 #  These are local to this project
-import set_scenario as s_scen
 import surv_full
 import thr_function as thr_f
 import cylinder3d_makeprofile as c3dm
-import calc_ecap as c_ecap
 from common_params import *
-from subject_data_xlsx import subj_thr_data_xlsx
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 
 # plot configurations
 plt.rcParams['axes.spines.top'] = False
@@ -86,7 +83,8 @@ def fwd_model_neuron_act():
 
             # Columns N ('Windowed SGN count) and Q ('dist') of A031_SGN_Data_v2.xlsx; empty cells become NaN
             # custom code for A031
-            espace = 0.975
+            array = 'AB MidScala'
+            espace = ea.get_array(array).spacing  # 0.975 mm; also used to normalize the SGN counts below
             # df = pd.read_excel('A031_SGN_Data_v2.xlsx', usecols='O,Q,R,S', header=1)
             df_orig = pd.read_excel('Maps_SGNs_Distances_7Dec2026_mod.xlsx', sheet_name='2641-A031', usecols='B,D,F,H,G,I,M,N', header=0)
             df = df_orig[::-1].reset_index(drop=True)  # reverse the order of rows to be apex to base
@@ -123,10 +121,8 @@ def fwd_model_neuron_act():
                         'mcl_db': A031_mcl, 'mcl': np.power(10, (A031_mcl/20.0))}
             # sig_vals = retval[2]
             # espace = retval[3]
-            elec_midpoint = GRID['z'][-1]/2.0  # electrode array midpoint
-            array_base = -(np.arange(NELEC - 1, -1, -1) * espace)
-            array_mid = (array_base[0] + array_base[-1])/2.0
-            electrodes['zpos'] = (elec_midpoint - array_mid) + array_base
+            electrodes['array'] = array
+            electrodes['zpos'] = ea.zpos_for_array(array, GRID['z'], NELEC)  # array centred on the grid
             # Get survival values for all 330 clusters from the 16 values at electrode positions.
             # Note that surv_full makes the assumption that neuronal density continues past each end electrode
             # at the end electrode value, but in this case, we have real densities beyond the end electrodes
@@ -352,8 +348,8 @@ def fwd_model_neuron_act():
 
 
         res = stats.linregress(A031_thr_tp[3:-3], ncounts[1, 1:-1])
-        axs_scat.plot((40, 58), ((res.intercept + (40 * res.slope), (res.intercept + (58 * res.slope)))), '.--',
-                     color='black')
+        axs_scat.plot((40, 58), (res.intercept + (40 * res.slope), (res.intercept + (58 * res.slope))), '.--',
+                      color='black')
         plt.show()
         print(f"Slope: {res.slope:.4f} ± {res.stderr:.4f}")
         print(f"Intercept: {res.intercept:.4f} ± {res.intercept_stderr:.4f}")

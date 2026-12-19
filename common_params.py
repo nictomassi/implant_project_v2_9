@@ -4,7 +4,16 @@ import numpy as np
 
 params_version = 2.0  # new version of common params for this
 # Basic parameters
-NELEC = 16
+import electrode_arrays as ea
+# Electrode array, by its name in Electrode_array_list.xlsx. Sets NELEC, the number of contacts.
+# Each scenario and subject names its own array (set_scenario.py, subject_data.py, subject_data_xlsx.py);
+# this one is the default and sets NELEC. The rest of the model still assumes 16 contacts, so every array
+# used must have 16 contacts until that is changed.
+ELECTRODE_ARRAY = 'AB 1J'
+NELEC = ea.get_array(ELECTRODE_ARRAY).n_contacts
+if NELEC != 16:
+    raise ValueError(f'ELECTRODE_ARRAY {ELECTRODE_ARRAY!r} has {NELEC} contacts; the model does not yet '
+                     f'handle arrays with other than 16.')
 
 # Neural activation parameters
 R_EXT = 250.0  # ohm-cm
@@ -38,7 +47,7 @@ n_surv = len(surv_grid_vals)
 n_rpos = len(rpos_grid_vals)
 
 COCHLEA = {'source': 'manual', 'timestamp': [], 'radius': []}
-electrodes = {'source': 'manual', 'timestamp': [], 'zpos': [], 'rpos': []}
+electrodes = {'source': 'manual', 'timestamp': [], 'array': ELECTRODE_ARRAY, 'zpos': [], 'rpos': []}
 NEURONS = {'act_ctr': ACTR, 'act_stdrel': ACT_STDREL, 'nsurvival': [], 'sidelobe': 1, 'neur_per_clust': 10,
            'rlvl': [], 'rule': 'proportional', 'coef': 0.0, 'power': 1.0, 'thrtarg': THRTARG, 'M_targ': M_level_target}
 # For COEF convex: <0 | 0.4, 0.9  linear: 0 | 1; concave: >0 | 1.0, 1.8
@@ -48,6 +57,9 @@ NEURONS = {'act_ctr': ACTR, 'act_stdrel': ACT_STDREL, 'nsurvival': [], 'sidelobe
 # With False, fit_end_electrodes (below) can be False, since the end electrodes' positions then never
 # affect a fitted threshold.
 flank_elect_vary = True
+global fit_end_electrodes
+fit_end_electrodes = False
+
 CHANNEL = {'source': 'manual', 'behavior': 0, 'number': range(0, NELEC), 'config': 'pTP', 'sigma': sigma_vals[0], 'alpha': 0.5,
            'current': 10000000000.0, 'flank_elect_vary': flank_elect_vary}
 GRID = {'r': 0.1, 'th': 0.0, 'z': np.arange(0, 33, 0.01)}  # mm
@@ -77,8 +89,6 @@ ct_uncertainty = 0.1  # uncertainty for CT values in case one wants to display i
 # scenario names beginning with 'A' or 'S' and followed by 2 numerals are considered subjects
 # other scenario names are considered to be synthetic and for use with the forward model
 
-global fit_end_electrodes
-fit_end_electrodes = False
 # True:  positions and survival at the end electrodes (1 and 16) are free parameters of the fit.
 # False: electrodes 1 and 16 copy the position and survival of electrodes 2 and 15.
 # Either way only electrodes 2-15 are scored. Use True with the per-contact tripolar model in

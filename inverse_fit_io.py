@@ -9,13 +9,12 @@
 # simplified to plain `with` blocks (the explicit close() was always redundant).
 
 import csv
-import numpy as np
-
 import set_scenario as s_scen
 import load_fwd_csv_data as lcsv
 from subject_data import subj_thr_data
 from subject_data_xlsx import subj_thr_data_xlsx
 from common_params import *
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 
 
 def is_scenario(scen):  # test whether this is an artificial scenario or subject
@@ -69,13 +68,13 @@ def load_2d_threshold_maps(sig_vals, es_text):
 
 
 def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
-    """Load survival/rpos/espace/sigma values for one scenario or subject, then finalize thr_data:
+    """Load survival/rpos/electrode-array/sigma values for one scenario or subject, then finalize thr_data:
     for a synthetic scenario, load the forward model's own per-scenario threshold CSV; for a real
     subject, apply a monopolar/tripolar offset correction against the 2D maps. Mutates
     thresh_summary_full[scen, 0, :, :] in place, and (for scenarios) electrodes['rpos'] in place,
     exactly as the original inline code did.
 
-    Returns: use_fwd_model, sig_vals, espace, thr_data, subject, mono_thr, tripol_thr,
+    Returns: use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr,
     overall_offset_db (np.nan for scenarios, where no offset correction is applied).
     """
     use_fwd_model = is_scenario(scenario)
@@ -84,7 +83,7 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
     thr_data = None
 
     if use_fwd_model:
-        surv_vals, electrodes['rpos'], espace = s_scen.set_scenario(scenario, NELEC)
+        surv_vals, electrodes['rpos'], array = s_scen.set_scenario(scenario, NELEC)
         sig_vals = sigma_vals
     else:
         subject = scenario
@@ -92,21 +91,13 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
         # measurements at different sigmas, lower sigma = monopolar, higher = tripolar.
         if subject[0] == 'S':
             retval = subj_thr_data(subject)
-        else:
+        else:  # for 'A' subjects
             retval = subj_thr_data_xlsx(subject)
         thr_data = {'thrmp_db': retval[0], 'thrmp': [], 'thrtp_db': retval[1], 'thrtp': [], 'thrtp_sigma': TP_SIGMA}
         sig_vals = retval[2]
-        espace = retval[3]
+        array = retval[3]  # electrode array name
 
-    if espace == 0.85:
-        e_txt = '085'
-    elif espace == 1.1:
-        e_txt = '110'
-    elif espace == 0.975:
-        e_txt = '0975'
-    else:
-        e_txt = 'xxx'
-    es_text = '_espace_' + e_txt
+    es_text = ea.spacing_label(ea.map_spacing(array))  # 2D maps are made per (uniform) spacing
 
     maps = load_2d_threshold_maps(sig_vals, es_text)
     mono_thr = maps.get('mono_thr')
@@ -149,7 +140,7 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
         thresh_summary_full[scen, 0, 0, :] = thr_data['thrmp_db']
         thresh_summary_full[scen, 0, 1, :] = thr_data['thrtp_db']
 
-    return use_fwd_model, sig_vals, espace, thr_data, subject, mono_thr, tripol_thr, overall_offset_db
+    return use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr, overall_offset_db
 
 
 def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_data, thrsimmp, thrsimtp,

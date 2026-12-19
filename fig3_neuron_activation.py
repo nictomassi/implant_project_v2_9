@@ -4,6 +4,7 @@ import numpy as np
 import scipy.optimize as opt
 
 from common_params import *
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 import pickle
 import csv
 from matplotlib.font_manager import findfont, FontProperties
@@ -21,15 +22,7 @@ def fig3_neuron_activation():
     mpl.rcParams['font.family'] = 'Arial'
 
     espace = 1.1
-    if espace == 0.85:
-        e_txt = '085'
-    elif espace == 1.1:
-        e_txt = '110'
-    elif espace ==2.2:
-        e_txt='220'
-    else:
-        e_txt = 'xxx'
-    es_text = '_espace_' + e_txt
+    es_text = ea.spacing_label(espace)
 
     font = findfont(FontProperties(family=['Arial']))
     # Rename fwd and inverse output directories

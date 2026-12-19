@@ -8,14 +8,14 @@ from common_params import TP_SIGMA
 def subj_thr_data(subj):  # returns threshold data for a subject
     thr_data = {'thrmp_db': [], 'thrmp': [], 'thrtp_db': [], 'thrtp': [], 'thrtp_sigma': TP_SIGMA}
     m_data = {'M': []}
-    espace = 1.1  # default
+    array = 'AB 1J'  # default
 
     if subj == 'S22':
         thr_data['thrmp_db'] = np.array([38.0, 38.0, 36.1, 36.2, 31.1, 36.2, 33.4, 37.4, 37.1, 36.9, 37.0, 37.0, 36.5,
                                          37.2, 38.0, 38.0])
         thr_data['thrtp_db'] = np.array([38.9, 34.1, 39.6, 33.4, 39.1, 33.8, 41.6, 38.8, 48.1, 45.6, 53.3,
                                          51.5, 50.1, 49.9])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'S23':
         thr_data['thrmp_db'] = np.array([36.9, 36.9, 35.9, 34.6, 34.1, 33.6, 34.4, 35.1, 35.5, 35.2, 38.6, 39.0, 36.8,
@@ -43,7 +43,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          41.2, 40.4, 40.4])
         thr_data['thrtp_db'] = np.array([49.2, 51.7, 48.0, 45.8, 45.3, 41.5, 44.2, 49.0, 50.5, 45.4, 45.3, 42.2,
                                          50.3, 51.2])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S30':
         thr_data['thrmp_db'] = np.array([27.9, 27.9, 27.4, 28.9, 28.3, 29.3, 29.1, 29.6, 29.6, 29.4, 30.3, 30.3, 29.7,
@@ -62,42 +62,42 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          32.8, 32.6, 32.6])
         thr_data['thrtp_db'] = np.array([41.8, 42.9, 47.5, 48.7, 43.4, 38.5, 43.1, 46.2, 46.5, 45.8, 48.5, 49.0,
                                          45.5, 44.5])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
 
     elif subj == 'S38_M_level':
         thr_data['thrmp_db'] = np.array([32.5, 32.5, 32.7, 31.1, 32.6, 30.7, 31.6, 32.1, 33.2, 32.3, 34.1, 32.8, 33.9,
                                          32.8, 32.6, 32.6])
         thr_data['thrtp_db'] = np.array([42.60667537, 42.98438225, 41.65570741, 42.0074109, 41.65570741, 41.79810223, 43.16724984, 43.40523431, 43.46372537, 43.86249197, 44.08239965, 43.80663396, 43.28705712, 43.10672075])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0]
     elif subj == 'S40':
         thr_data['thrmp_db'] = np.array([39.0, 39.0, 39.2, 39.7, 40.5, 40.3, 40.3, 40.9, 40.7, 40.7, 41.0, 41.5, 41.6,
                                          42.7, 43.5, 43.5])
         thr_data['thrtp_db'] = np.array([54.8, 55.4, 55.3, 55.2, 55.5, 52.2, 55.2, 51.3, 53.2, 55.7, 53.6, 54.0,
                                          54.2, 53.7])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
 
     elif subj == 'S40_M_level':
         thr_data['thrmp_db'] = np.array([39.0, 39.0, 39.2, 39.7, 40.5, 40.3, 40.3, 40.9, 40.7, 40.7, 41.0, 41.5, 41.6,
                                          42.7, 43.5, 43.5])
         thr_data['thrtp_db'] = np.array([47.3097597, 47.49496692, 47.08216878, 47.2722396, 46.96609726, 47.67630732, 47.38431715, 47.2722396, 47.38431715, 47.2722396, 46.88784547, 46.76912987, 46.68907502, 47.19670965])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0]
     elif subj == 'S41':
         thr_data['thrmp_db'] = np.array([30.6, 30.6, 32.2, 31.3, 31.3, 33.1, 33.5, 32.7, 32.9, 33.2, 32.8, 31.9, 33.5,
                                          34.7, 36.9, 36.9])
         thr_data['thrtp_db'] = np.array([44.6, 45.2, 45.4, 44.7, 44.4, 44.2, 45.1, 45.6, 45.6, 44.4, 44.8, 44.2,
                                          47.6, 46.9])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S42':
         thr_data['thrmp_db'] = np.array([28.3, 28.3, 28.0, 28.0, 28.2, 27.7, 30.0, 29.9, 28.6, 28.1, 27.1, 27.9, 28.1,
                                          28.8, 31.0, 31.0])
         thr_data['thrtp_db'] = np.array([45.7, 45.9, 44.3, 38.5, 34.9, 34.8, 35.6, 35.5, 35.1, 32.6, 33.3, 32.9,
                                          33.3, 37.6])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
 
     elif subj == 'S42_test':
@@ -106,7 +106,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
 
         thr_data['thrtp_db'] = np.array([37.7, 39.08, 39.64, 39.08, 38.79, 40.42, 40.34, 38.98, 38.79, 38.68, 37.84, 37.38, 36.77, 40.84])
 
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0]
 
     elif subj == 'S43':
@@ -114,7 +114,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          32.5, 33.1, 36.3, 36.3])
         thr_data['thrtp_db'] = np.array([42.4, 38.2, 43.4, 45.9, 51.3, 49.8, 49.0, 46.9, 46.9, 44.7, 42.5,
                                          38.9, 41.5, 43.2])
-        espace = 0.85
+        array = 'AB Helix'
 
         sig_vals = [0, 0.9]
 
@@ -122,7 +122,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrmp_db'] = np.array([39.1, 39.1, 36.9, 38.4, 38.4, 37.6, 36.9, 36.4, 34.9, 33.7, 32.9, 33.3,
                                          32.5, 33.1, 36.3, 36.3])
         thr_data['thrtp_db'] = np.array([46.44438589, 45.48315699, 46.27734441, 46.84845362, 47.67630732, 48.36602583, 48.56269588, 49.85520778, 49.36694661, 49.36694661, 48.36602583, 47.67630732, 47.95880017, 48.46491748])
-        espace = 0.85
+        array = 'AB Helix'
 
         sig_vals = [0, 0]
 
@@ -131,7 +131,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          40.1, 40.2, 41.0, 41.0])
         thr_data['thrtp_db'] = np.array([49.2, 49.6, 50.5, 50.7, 52.4, 52.9, 54.0, 54.3, 52.8, 51.5, 51.1, 50.8,
                                          51.6, 51.5])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S47':
         thr_data['thrmp_db'] = np.array([26.8, 26.8, 20.5, 16.7, 23.1, 23.5, 21.3, 23.3, 29.2, 20.9, 24.0, 22.8, 24.8,
@@ -140,7 +140,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          38.0, 30.8])
         m_data['m']= np.array([105.00, 103.00, 100.00, 100.00, 103.00, 104.00, 105.00, 107.00, 114.00, 114.00, 115.00, 115.00, 110.00, 107.00, 99.00, 103.00])
 
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'S47_M_level':
         thr_data['thrmp_db'] = np.array([26.8, 26.8, 20.5, 16.7, 23.1, 23.5, 21.3, 23.3, 29.2, 20.9, 24.0, 22.8, 24.8,
@@ -148,7 +148,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array([40.25674449, 40, 40, 40.25674449, 40.34066679, 40.42378598, 40.58767555, 41.13809703, 41.13809703, 41.21395681, 41.21395681, 40.8278537, 40.58767555, 39.91270389])
         m_data['m']= np.array([105.00, 103.00, 100.00, 100.00, 103.00, 104.00, 105.00, 107.00, 114.00, 114.00, 115.00, 115.00, 110.00, 107.00, 99.00, 103.00])
 
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'S48':
         thr_data['thrmp_db'] = np.array([37.2, 37.2, 36.7, 36.0, 35.3, 35.5, 34.1, 34.7, 34.5, 35.3, 34.5, 34.6, 35.9,
@@ -156,27 +156,27 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array([52.7, 51.2, 49.7, 49.5, 47.4, 44.1, 40.8, 38.8, 41.7, 43.0, 45.1, 39.0,
                                          41.4, 44.9])
         sig_vals = [0, 0.9]
-        espace = 0.85
+        array = 'AB Helix'
     elif subj == 'S49R':
         thr_data['thrmp_db'] = np.array(
             [40.1, 40.1, 40.9, 40.8, 42.0, 43.0, 43.375, 43.5, 43.625, 43.7, 44.4, 44.45833333,
              44.0, 44.3, 47.4, 47.4])
         thr_data['thrtp_db'] = np.array([47.9, 50.4, 51.5, 54.7, 54.7, 52.9, 51.5, 49.1, 49, 49, 49.4, 48.8, 50, 51.1])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'S49R_M_level':
         thr_data['thrmp_db'] = np.array(
             [40.1, 40.1, 40.9, 40.8, 42.0, 43.0, 43.375, 43.5, 43.625, 43.7, 44.4, 44.45833333,
              44.0, 44.3, 47.4, 47.4])
         thr_data['thrtp_db'] = np.array([44.86076097, 44.45432942, 45.24902179, 45.84512143, 46.44438589, 46.84845362, 47.56795802, 47.85393907, 48.06241042, 48.26599528, 48.84959538, 49.36694661, 50.3702788, 50.95549411])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0]
     elif subj == 'S50':
         thr_data['thrmp_db'] = np.array([37.9, 37.9, 36.7, 33.9, 32.7, 29.9, 32.12473841, 32.5, 33.16640507, 32.0, 23.6,
                                          33.12473841, 36.4, 38.1, 40.8, 40.8])
         thr_data['thrtp_db'] = np.array(
             [54, 52.1, 50, 47.5, 44.3, 47.3, 44.9, 41.5, 40.5, 36.9, 43.2, 39.7, 48.9, 50.7])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
 
     elif subj == 'S50_M_level':
@@ -184,7 +184,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          33.12473841, 36.4, 38.1, 40.8, 40.8])
         thr_data['thrtp_db'] = np.array(
             [46.44438589, 45.7560346, 45.97706153, 45.97706153, 45.97706153, 44.34967888, 42.47703282, 40.98436045, 40.98436045, 40, 41.93820026, 42.47703282, 44.13651752, 46.44438589])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
 
     elif subj == 'S52':
@@ -193,21 +193,21 @@ def subj_thr_data(subj):  # returns threshold data for a subject
              33.0, 32.4, 33.6, 33.6])
         thr_data['thrtp_db'] = np.array(
             [39.7, 39.3, 40.4, 39.8, 40.5, 36.3, 39.5, 37.4, 40, 42.2, 41, 36.1, 37.6, 36.4])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S53':
         thr_data['thrmp_db'] = np.array([37.2, 37.2, 40.4, 40.1, 41.0, 40.5, 41.31349185, 40.8, 39.56349185, 40.3, 40.0,
                                          40.52182518, 39.4, 39.2, 40.4, 40.4])
         thr_data['thrtp_db'] = np.array([38.83, 41.9, 44, 44.92, 47.08, 49.15, 47.33, 46.98, 46.73, 47, 46.46,
                                          46.31, 44.32, 46.66])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
 
     elif subj == 'S53_M_level':
         thr_data['thrmp_db'] = np.array([37.2, 37.2, 40.4, 40.1, 41.0, 40.5, 41.31349185, 40.8, 39.56349185, 40.3, 40.0,
                                          40.52182518, 39.4, 39.2, 40.4, 40.4])
         thr_data['thrtp_db'] = np.array([49.0663668, 49.57132991, 48.16479931, 49.48432528, 49.27785978, 47.67630732, 48.06241042, 48.06241042, 51.90992444, 47.2722396, 46.6487692, 46.96609726, 45.43683213, 45.43683213])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0]
 
     elif subj == 'S54':
@@ -215,7 +215,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          35.05913741, 35.1, 34.4, 33.1, 33.1])
         thr_data['thrtp_db'] = np.array([48.1, 48.5, 51.5, 53, 55.2, 54.2, 53, 41.4, 48.3, 41.1, 44.7, 42.3,
                                          40.7, 37.9])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'S55':
         thr_data['thrmp_db'] = np.array([32.8, 32.8, 33.6, 33.3, 33.9, 34.1, 30.67696662, 34.8, 33.96863329, 33.7, 35.6,
@@ -223,7 +223,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array([42.31835149, 39.89335149, 41.81001816, 41.46001816, 42.22668483, 41.87668483,
                                          43.84335149, 44.07668483, 44.57668483, 43.96001816, 42.21001816, 45.51001816,
                                          43.81001816, 45.36835149])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S56':
         thr_data['thrmp_db'] = np.array([34.4, 34.4, 29.0, 25.5, 30.5, 35.6, 35.39559991, 34.8, 33.60393325, 33.1, 33.9,
@@ -231,14 +231,14 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array([47.51075867, 46.39964756, 41.95520311, 50.094092, 46.17742533, 48.26075867,
                                          47.12186978, 42.87186978, 49.51075867, 46.094092, 46.64964756, 49.37730037,
                                          46.04396703, 50.19674481])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0, 0.9]
     elif subj == 'S57':
         thr_data['thrmp_db'] = np.array([37.7, 37.7, 37.5, 37.5, 37.9, 36.3, 36.75, 36.5, 36.91666667, 35.3, 35.5,
                                          33.70833333, 32.6, 32.8, 32.9, 32.9])
         thr_data['thrtp_db'] = np.array([40.7, 42.4, 44.3, 48.9, 52.4, 50.3, 48.0, 45.4, 40.9, 46.3, 38.2, 36.1,
                                          36.4, 38.2])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'A002R':
         thr_data['thrmp_db'] = np.array(
@@ -247,13 +247,13 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [43.59119102, 43.63285769, 47.32035769, 45.38285769, 47.50785769, 42.65369102, 40.61202435, 41.36202435,
              40.40369102, 44.27869102, 44.36202435, 49.00785769, 50.36202435, 53.71112029])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj == 'A002L':
         thr_data['thrmp_db'] = np.array([38.33, 38.33,	37.77,	37.48,	38.02,	38.33,	40.17,	39.58,	39.17,	40.39,	39.42,	38.75,	39.29,	40.96,	39.11,	39.11])
         thr_data['thrtp_db'] = np.array([44.46,	49.98,	46.61,	48.23,	48.28,	47.94,	49.69,	47.69,	48.11,	45.69,	43.44,	42.94,	46.98,	51.65])
         sig_vals = [0.5, 0.9]
-        espace = 0.85
+        array = 'AB Helix'
 
     elif subj == 'A005L':
         thr_data['thrmp_db'] = np.array(
@@ -262,7 +262,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [52.755023, 49.54668967, 48.46335634, 47.21335634, 47.04668967, 50.505023, 48.755023, 49.255023,
              51.35890792, 50.29746601, 49.38079934, 50.08913268, 49.17246601, 48.17246601])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     elif subj == 'A014L':  # using true MP, not 0.5
@@ -272,7 +272,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [35.95130065, 36.36796732, 37.57630065, 38.93046732, 39.65963399, 39.26380065, 38.76380065, 38.61796732,
              37.26380065, 37.80546732, 37.45130065, 38.24296732, 39.84713399, 37.57630065])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'A014L_constrained':  # using true MP, not 0.5 Using electrode distance data from combined fit
         thr_data['thrmp_db'] = np.array(
@@ -281,7 +281,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [35.95130065, 36.36796732, 37.57630065, 38.93046732, 39.65963399, 39.26380065, 38.76380065, 38.61796732,
              37.26380065, 37.80546732, 37.45130065, 38.24296732, 39.84713399, 37.57630065])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'A014L_constrained_corrected':  # using true MP, not 0.5 Using electrode distance data from combined fit
         thr_data['thrmp_db'] = np.array(
@@ -290,7 +290,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [35.95130065, 36.36796732, 37.57630065, 38.93046732, 39.65963399, 39.26380065, 38.76380065, 38.61796732,
              37.26380065, 37.80546732, 37.45130065, 38.24296732, 39.84713399, 37.57630065])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0, 0.9]
     elif subj == 'A022L':
         # Sigma = 0.0
@@ -304,7 +304,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [45.79310901, 47.50144234, 46.10560901, 47.64727568, 48.10560901, 47.75144234, 48.20977568, 49.62644234,
              49.37644234, 48.73060901, 49.06394234, 50.39727568, 49.48060901, 51.63685901])
-        espace = 1.1
+        array = 'AB 1J'
         # sigVals = [0.0, 0.9]
         sig_vals = [0.5, 0.9]
     elif subj == 'A022L_constrained':
@@ -314,7 +314,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [45.79310901, 47.50144234, 46.10560901, 47.64727568, 48.10560901, 47.75144234, 48.20977568, 49.62644234,
              49.37644234, 48.73060901, 49.06394234, 50.39727568, 49.48060901, 51.63685901])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0.5, 0.9]
     elif subj == 'A022L_constrained_corrected':
         thr_data['thrmp_db'] = np.array(
@@ -323,7 +323,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [45.79310901, 47.50144234, 46.10560901, 47.64727568, 48.10560901, 47.75144234, 48.20977568, 49.62644234,
              49.37644234, 48.73060901, 49.06394234, 50.39727568, 49.48060901, 51.63685901])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0.5, 0.9]
     elif subj == 'A022R':
         thr_data['thrmp_db'] = np.array(
@@ -332,7 +332,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [49.49744237, 49.78910904, 49.08077571, 47.72660904, 46.43494237, 48.33077571, 48.91410904, 48.60160904,
              46.99744237, 47.55994237, 46.83077571, 45.85160904, 48.22660904, 48.49744237])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0.5, 0.9]
     elif subj == 'A022R_constrained':
         thr_data['thrmp_db'] = np.array(
@@ -341,7 +341,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [49.49744237, 49.78910904, 49.08077571, 47.72660904, 46.43494237, 48.33077571, 48.91410904, 48.60160904,
              46.99744237, 47.55994237, 46.83077571, 45.85160904, 48.22660904, 48.49744237])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0.5, 0.9]
     elif subj == 'A022R_constrained_corrected':
         thr_data['thrmp_db'] = np.array(
@@ -350,7 +350,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [49.49744237, 49.78910904, 49.08077571, 47.72660904, 46.43494237, 48.33077571, 48.91410904, 48.60160904,
              46.99744237, 47.55994237, 46.83077571, 45.85160904, 48.22660904, 48.49744237])
-        espace = 1.1
+        array = 'AB 1J'
         sig_vals = [0.5, 0.9]
     elif subj == 'A023R':  # EL15 is turned off / broken (data here for EL2 to EL14)
         thr_data['thrmp_db'] = np.array(
@@ -359,7 +359,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [43.8491258, 41.61995913, 41.51579246, 43.61995913, 44.7241258, 46.89079246, 47.4741258, 48.43245913,
              49.21486853, 47.50653519, 45.54820186, 41.44403519, 48.58986853, 48.58986853])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj == 'A024L':
         thr_data['thrmp_db'] = np.array([41.75984778, 41.75984778, 39.72859778, 39.27026445, 39.95776445, 39.58276445,
@@ -368,18 +368,18 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array([50.66381188, 52.78188226, 52.30271559, 52.55271559, 53.84438226, 53.01104892,
                                          46.63604892, 44.49021559, 44.26104892, 42.82354892, 40.63604892, 39.69854892,
                                          45.78188226, 45.78188226])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj == 'A027L':
         thr_data['thrmp_db']=np.array([32.61, 32.61,	39.33,	43.14,	43.97,	40.45,	46.70,	45.60,	48.27,	48.39,	46.60,	43.20,	39.89,	35.37,	38.58,	38.58])
         thr_data['thrtp_db']=np.array([32.82,	38.37,	42.65,	44.61,	40.88,	48.99,	46.17,	51.78,	52.80,	50.51,	45.49,	41.32,	36.01,	39.09])
-        espace =0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     elif subj=='A029L':
         thr_data['thrmp_db'] = np.array([37.48, 37.48,	39.21,	39.67,	40.06,	39.81,	40.17,	40.19,	37.77,	39.38,	39.48,	37.36,	37.50,	32.92,	35.52,	35.52])
         thr_data['thrtp_db'] = np.array([38.80,	41.58,	45.87,	46.87,	49.04,	49.54,	51.04,	52.02,	49.89,	46.67,	42.44,	39.92,	33.17,	34.80])
-        espace =0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     elif subj =='A035R':
@@ -387,7 +387,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          37.22,	34.03,	33.12,	31.07,	34.3,	34.3])
         thr_data['thrtp_db'] = np.array([39.61,	41.99,	42.47,	46.91,	47.47,	49.51,	47.62,	47.82,	46.28,	42.22,
                                          37.01,	36.57,	33.05,	35.48])
-        espace =0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     elif subj =='A035R_constrained':
@@ -395,14 +395,14 @@ def subj_thr_data(subj):  # returns threshold data for a subject
                                          37.22,	34.03,	33.12,	31.07,	34.3,	34.3])
         thr_data['thrtp_db'] = np.array([39.61,	41.99,	42.47,	46.91,	47.47,	49.51,	47.62,	47.82,	46.28,	42.22,
                                          37.01,	36.57,	33.05,	35.48])
-        espace =0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj =='A035R_constrained_corrected':
         thr_data['thrmp_db'] = np.array([38.44, 38.44,	39.07,	37.72,	38.24,	38.53,	37.91,	38.37,	37.18,	38.12,
                                          37.22,	34.03,	33.12,	31.07,	34.3,	34.3])
         thr_data['thrtp_db'] = np.array([39.61,	41.99,	42.47,	46.91,	47.47,	49.51,	47.62,	47.82,	46.28,	42.22,
                                          37.01,	36.57,	33.05,	35.48])
-        espace =0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     elif subj == 'A039L':
@@ -411,14 +411,14 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [53.93,	53.32,	53.64,	53.84,	52.36,	54.76,	54.55,	55.36,	53.16,	53.03,	48.84,	47.36,	40.34,	48.08])
 
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj == 'A001':
         thr_data['thrmp_db'] = np.array(
             [39.65, 39.65, 40.61, 41.21, 42.07, 40.92, 41.67, 42.21, 44.17, 39.98, 40.42, 41.9, 41.57, 37.62, 36.93, 36.93])
         thr_data['thrtp_db'] = np.array(
             [43.49,43.38,43.69, 42.74, 42.84, 43.55, 44.32, 42.34, 42.36, 42.97, 44.75, 42.73, 37.63, 38.15])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
     elif subj == 'A041':
         thr_data['thrmp_db'] = np.array(
@@ -427,7 +427,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [54.7505169, 54.80260023, 54.55260023, 54.30260023, 55.38593356, 56.0317669, 58.10468356,
              57.0942669, 58.9519851, 59.38207916, 56.30686466, 55.49436466, 54.327698, 51.93186466])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.0, 0.9]
     elif subj == 'A041_constrained':
         thr_data['thrmp_db'] = np.array(
@@ -436,7 +436,7 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [54.7505169, 54.80260023, 54.55260023, 54.30260023, 55.38593356, 56.0317669, 58.10468356,
              57.0942669, 58.9519851, 59.38207916, 56.30686466, 55.49436466, 54.327698, 51.93186466])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.0, 0.9]
     elif subj == 'A041_constrained_corrected':
         thr_data['thrmp_db'] = np.array(
@@ -445,20 +445,20 @@ def subj_thr_data(subj):  # returns threshold data for a subject
         thr_data['thrtp_db'] = np.array(
             [54.7505169, 54.80260023, 54.55260023, 54.30260023, 55.38593356, 56.0317669, 58.10468356,
              57.0942669, 58.9519851, 59.38207916, 56.30686466, 55.49436466, 54.327698, 51.93186466])
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.0, 0.9]
     elif subj == 'pilot':
         thr_data['thrmp_db']=np.array([39.65,39.65, 40.61, 41.21, 42.07, 40.92, 41.67, 42.21, 44.17, 39.98, 40.42, 41.9, 41.57, 37.62, 36.93, 36.93])
         thr_data['thrtp_db']=np.array([43.49,43.38,43.69, 42.74, 42.84, 43.55, 44.32, 42.34, 42.36, 42.97, 44.75, 42.73, 37.63, 38.15])
 
-        espace = 0.85
+        array = 'AB Helix'
         sig_vals = [0.5, 0.9]
 
     else:
         raise SystemExit('Threshold data are not available for subject ' + subj)
 
     print('subject: ' + subj)
-    retval = [thr_data['thrmp_db'], thr_data['thrtp_db'], sig_vals, espace]
+    retval = [thr_data['thrmp_db'], thr_data['thrtp_db'], sig_vals, array]  # array: electrode array name
     return retval
 
 

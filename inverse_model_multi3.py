@@ -34,6 +34,7 @@ import get_thresholds2 as gt  # brentq-based bisection replacement; see get_thre
 import subject_data
 import calc_ecap as c_ecap
 from common_params import *  # import common values across all models
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 from inverse_fit_io import load_scenario_or_subject_data, save_scenario_results, save_summary_results
 from inverse_fit_initial_guess import estimate_initial_guesses
 
@@ -383,7 +384,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
     rposvals = None
 
     if use_fwd_model:
-        [survvals, rposvals, espace] = s_scen.set_scenario(scenario, NELEC)
+        [survvals, rposvals, _array] = s_scen.set_scenario(scenario, NELEC)
         survvals, rposvals = np.asarray(survvals, dtype=float), np.asarray(rposvals, dtype=float)
         # Errors over electrodes 2-15 in both modes: the end values are either copies of their
         # neighbours (fit_end_electrodes False) or only loosely constrained (fit_end_electrodes True). Always 14 values,
@@ -468,17 +469,15 @@ def _process_scenario(scen, scenario, fit_mode_local, if_plot_local, if_save_npy
     # Single-scenario-sized local accumulator; only index 0 is ever touched.
     local_thresh_summary_full = np.zeros((1, 2, 2, NELEC))
 
-    (use_fwd_model, sig_vals, espace, thr_data, subject,
+    (use_fwd_model, sig_vals, array, thr_data, subject,
      mono_thr, tripol_thr, overall_offset_db) = load_scenario_or_subject_data(0, scenario, local_thresh_summary_full)
 
-    ELEC_MIDPOINT = GRID['z'][-1] / 2.0  # electrode array midpoint
-    ARRAY_BASE = -(np.arange(NELEC - 1, -1, -1) * espace)
-    array_mid = (ARRAY_BASE[0] + ARRAY_BASE[-1]) / 2.0
-    electrodes['zpos'] = (ELEC_MIDPOINT - array_mid) + ARRAY_BASE
+    electrodes['array'] = array
+    electrodes['zpos'] = ea.zpos_for_array(array, GRID['z'], NELEC)  # array centred on the grid
 
     survvals = np.empty(NELEC)
     survvals[:] = np.nan
-    ct_data = {'stdiameter': [], 'scala': [], 'elecdist': [], 'espace': espace, 'type': [], 'insrt_base': [],
+    ct_data = {'stdiameter': [], 'scala': [], 'elecdist': [], 'espace': ea.get_array(array).spacing, 'type': [], 'insrt_base': [],
                'insert_apex': []}
     radius = 1.0
     ct_data['stdiameter'] = radius * 2.0 * (np.zeros(NELEC) + 1.0)

@@ -6,6 +6,7 @@ import numpy
 from scipy import stats
 from subject_data_xlsx import subj_thr_data_xlsx
 from common_params import *
+import electrode_arrays as ea
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -15,7 +16,7 @@ n_core = 11
 retval = subj_thr_data_xlsx(subject)
 thr_data = {'thrmp_db': retval[0], 'thrmp': [], 'thrtp_db': retval[1], 'thrtp': [], 'thrtp_sigma': TP_SIGMA}
 sig_vals = retval[2]
-espace = retval[3]
+espace = ea.get_array(retval[3]).spacing  # retval[3] is the electrode array name
 
 
 

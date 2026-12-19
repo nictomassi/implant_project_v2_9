@@ -8,6 +8,7 @@ import csv
 from scipy import interpolate
 import intersection as intsec
 from common_params import *
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 import shapely as shap
 
 
@@ -29,13 +30,7 @@ def fig_2D_contour():
     nrpos = len(rpos_vals)
 
     espace = 1.1
-    if espace == 0.85:
-        e_txt = '085'
-    elif espace == 1.1:
-        e_txt = '110'
-    else:
-        e_txt = 'xxx'
-    es_text = '_espace_' + e_txt
+    es_text = ea.spacing_label(espace)
 
     # Load monopolar data
     # Rename fwd and inverse output directories

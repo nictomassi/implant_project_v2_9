@@ -11,6 +11,7 @@ import surv_full
 import get_thresholds2 as gt
 import calc_ecap as c_ecap
 from common_params import *
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 
 
 def fwd_model_5(mode):
@@ -33,7 +34,6 @@ def fwd_model_5(mode):
         NEURONS['act_stdrel'] = tempdata[1]
         NEURONS['act_ctr'] = tempdata[2]
         NEURONS['thrtarg'] = 100
-        espace = tempdata[3]  # should be overridden by scenario/subject
     else:  # should not happen
         print('fwd_model called with unrecognized mode: ', mode)
         exit()
@@ -46,7 +46,6 @@ def fwd_model_5(mode):
 
     fp = data[0]
     fp['zEval'] = np.array(fp['zEval'])
-    #  v_vals = data[1] #  voltage values not used
     act_vals = data[2]
     GRID['table'] = act_vals
 
@@ -65,11 +64,8 @@ def fwd_model_5(mode):
             print('This scenario, ', scenario, ' appears to be for a subject, not a forward model scenario. Skipping.')
             continue
 
-        [surv_vals, electrodes['rpos'], espace] = s_scen.set_scenario(scenario, NELEC)
-        elec_midpoint = GRID['z'][-1]/2.0  # electrode array midpoint
-        array_base = -(np.arange(NELEC - 1, -1, -1) * espace)
-        array_mid = (array_base[0] + array_base[-1])/2.0
-        electrodes['zpos'] = (elec_midpoint - array_mid) + array_base
+        [surv_vals, electrodes['rpos'], electrodes['array']] = s_scen.set_scenario(scenario, NELEC)
+        electrodes['zpos'] = ea.zpos_for_array(electrodes['array'], GRID['z'], NELEC)  # array centred on the grid
 
         if not os.path.isdir(FWDOUTPUTDIR):
             os.makedirs(FWDOUTPUTDIR)
@@ -113,7 +109,7 @@ def fwd_model_5(mode):
             for i in range(0, n_sig):  # number of sigma values to test
                 sim_params['channel']['behavior'] = 0  # Regular threshold search
                 sim_params['channel']['sigma'] = all_sigs[i]
-                [thr_sim_db[:, i], neuron_vals] = gt.get_thresholds(act_vals, fp, sim_params)
+                [thr_sim_db[:, i], _] = gt.get_thresholds(act_vals, fp, sim_params)
 
             # Write a csv file
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_thresh_' + scenario + '.csv'
@@ -144,7 +140,7 @@ def fwd_model_5(mode):
             # for i in range(0, n_behavior):  # number of sigma values to test
             sim_params['channel']['sigma'] = 0  # sigmaVals[i]
             sim_params['channel']['behavior'] = 1  # search for m_level, not threshold
-            [m_level_db, neuron_vals] = gt.get_thresholds(act_vals, fp, sim_params)
+            [m_level_db, _] = gt.get_thresholds(act_vals, fp, sim_params)
 
             # Write a csv file
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_mp_mcl_' + scenario + '.csv'
@@ -194,4 +190,4 @@ def fwd_model_5(mode):
 
 
 if __name__ == '__main__':
-    fwd_model_5('main')  # alternatives are 'main' and "survey'
+    fwd_model_5('main')  # alternatives are 'main' and 'survey'

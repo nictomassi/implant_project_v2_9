@@ -33,6 +33,7 @@ import matplotlib.pyplot as plt
 import pickle
 import calc_ecap as c_ecap
 from common_params import *
+import electrode_arrays as ea  # electrode array geometry (Electrode_array_list.xlsx)
 import figs4_5_2D_contour
 import fig3_neuron_activation
 
@@ -200,15 +201,7 @@ def fwd_model_2d(mode):
                                  initargs=(FIELDTABLE,)) as executor:
 
         for this_es in espace_range:
-            if this_es == 0.85:
-                e_txt = '085'
-            elif this_es == 1.1:
-                e_txt = '110'
-            elif this_es == 0.975:
-                e_txt = '0975'
-            else:
-                e_txt = 'xxx'
-            es_text = '_espace_' + e_txt
+            es_text = ea.spacing_label(this_es)
 
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_' + descrip + es_text + '.csv'
 
@@ -216,10 +209,7 @@ def fwd_model_2d(mode):
             COCHLEA['timestamp'] = datetime.datetime.now()
             electrodes['timestamp'] = datetime.datetime.now()
             electrodes['rpos'] = np.zeros(NELEC)
-            ELEC_MIDPOINT = GRID['z'][-1] / 2.0  # electrode array midpoint
-            array_base = -(np.arange(NELEC - 1, -1, -1) * this_es)
-            array_mid = (array_base[0] + array_base[-1]) / 2.0
-            electrodes['zpos'] = (ELEC_MIDPOINT - array_mid) + array_base
+            electrodes['zpos'] = ea.zpos_for_espace(this_es, NELEC, GRID['z'])  # array centred on the grid
 
             CHANNEL['timestamp'] = datetime.datetime.now()
             COCHLEA['radius'] = np.ones(NELEC) * fp['cylRadius']  # rpos is in mm, so be sure they fit inside the radius

@@ -3,13 +3,13 @@
 # Reads the master subject threshold workbook (A_subject_data_<date>.xlsx) and returns the same
 # structure as subject_data.subj_thr_data():
 #
-#     [thrmp_db, thrtp_db, sig_vals, espace]
+#     [thrmp_db, thrtp_db, sig_vals, array]
 #
 #   thrmp_db : np.ndarray, 16 values (electrodes 1-16; the end electrodes duplicate their neighbours,
 #              as in subject_data.py) -- threshold (dB) at the LOWER of the two sigmas, sig_vals[0]
 #   thrtp_db : np.ndarray, 14 values (electrodes 2-15) -- threshold (dB) at the HIGHER sigma, sig_vals[1]
 #   sig_vals : [lower sigma (monopolar), higher sigma (tripolar)]
-#   espace   : electrode spacing (mm). Not stored in the workbook, so it is a parameter.
+#   array    : electrode array name (Electrode_array_list.xlsx). Not stored in the workbook, so it is a parameter.
 #
 # Workbook layout: one tab per subject. Each column is one measurement run. Rows: Session, Date
 # (yyyymmdd), SQP (e.g. 'SQP090' = sigma 0.9), Run1, Run2, RunPair, then E1..E16 threshold values (dB);
@@ -38,10 +38,11 @@ import pandas as pd
 from common_params import all_sigs, TP_SIGMA
 
 XLSX_FILE = Path(__file__).parent / 'A_subject_data_2026_09_23.xlsx'
-# Electrode spacing (mm) isn't stored in the workbook. This mirrors subject_data.py: 0.85 for
-# every A subject except A022L/A022R (1.1). Add a subject here to override the default.
-DEFAULT_ESPACE = 0.85
-ESPACE_BY_SUBJECT = {'A022L': 1.1, 'A022R': 1.1, 'A031': 0.975}
+# Electrode array (by name in Electrode_array_list.xlsx) isn't stored in the workbook. AB Helix (0.85 mm)
+# for every A subject except those listed. Add a subject here to override the default.
+# (Before Stage 2 these were spacings: 0.85, and 1.1 for A022L/A022R, 0.975 for A031.)
+DEFAULT_ARRAY = 'AB Helix'
+ARRAY_BY_SUBJECT = {'A022L': 'AB 1J', 'A022R': 'AB 1J', 'A031': 'AB MidScala'}
 
 # Sigma pairs (monopolar, tripolar) in order of preference; the latest complete data at each sigma is
 # used, even when it is older than that of another sigma.
@@ -156,24 +157,24 @@ def _mean_thresholds(meta, values, sigma, date):
     return values[list(cols)].to_numpy().mean(axis=1)
 
 
-def subj_thr_data_xlsx(subj, xlsx_path=XLSX_FILE, sig_vals=None, espace=None):
+def subj_thr_data_xlsx(subj, xlsx_path=XLSX_FILE, sig_vals=None, array=None):
     """Threshold data for subject/tab 'subj', in the format returned by subject_data.subj_thr_data().
 
     Uses the two most recent complete measurements at different sigmas (see select_measurements); the lower
     sigma is returned as monopolar (thrmp_db) and the higher as tripolar (thrtp_db).
     sig_vals : optional [sigma_a, sigma_b] to force the sigmas used (each at its latest complete date).
-    espace   : electrode spacing (mm) to return; by default ESPACE_BY_SUBJECT[subj], else DEFAULT_ESPACE
+    array    : electrode array name to return; by default ARRAY_BY_SUBJECT[subj], else DEFAULT_ARRAY
                (the workbook doesn't store it).
     """
-    if espace is None:
-        espace = ESPACE_BY_SUBJECT.get(subj, DEFAULT_ESPACE)
+    if array is None:
+        array = ARRAY_BY_SUBJECT.get(subj, DEFAULT_ARRAY)
     chosen = select_measurements(subj, xlsx_path, sig_vals)
     meta, values = _tab_to_frame(_read_workbook(str(xlsx_path))[subj])
     (lo_sigma, lo_date), (hi_sigma, hi_date) = chosen
     mp = _mean_thresholds(meta, values, lo_sigma, lo_date)
     tp = _mean_thresholds(meta, values, hi_sigma, hi_date)
     thrmp_db = np.concatenate(([mp[0]], mp, [mp[-1]]))  # electrodes 1..16, ends duplicated as in subject_data.py
-    return [thrmp_db, tp, [lo_sigma, hi_sigma], espace]
+    return [thrmp_db, tp, [lo_sigma, hi_sigma], array]
 
 
 if __name__ == '__main__':

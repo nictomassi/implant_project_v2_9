@@ -1,9 +1,10 @@
 # set_scenario returns a vector of survival values and a vector of radial positions
 import numpy as np
 
-# Note that one could set electrode spacing for each scenario, but right now it's set in common_params
+# Each scenario names its electrode array (see Electrode_array_list.xlsx / electrode_arrays.py);
+# 'AB 1J' (16 contacts, 1.1 mm) unless set below. Before Stage 2 this was a spacing, espace.
 def set_scenario(this_scen, n_elec):
-    espace = 1.1  # unless overridden by a value below
+    array = 'AB 1J'  # unless overridden by a value below
     surv_vals = np.zeros(n_elec)
     rpos_vals = np.zeros(n_elec)
     # If uniform, then calculate values, otherwise use switch and specify manually
@@ -13,7 +14,7 @@ def set_scenario(this_scen, n_elec):
         # Find 'R'
         the_idx = this_scen.find('R')
         rpos_vals = np.zeros(n_elec) + int(this_scen[the_idx + 1:]) * 0.01
-        espace = 1.1
+        array = 'AB 1J'
     else:
         if this_scen == 'Gradual80R00':
             surv_vals = [0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8]
@@ -30,11 +31,11 @@ def set_scenario(this_scen, n_elec):
         elif this_scen == 'Gradual80R-50_e11':
             surv_vals = [0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8]
             rpos_vals = np.zeros(n_elec) - 0.5
-            espace = 1.1
+            array = 'AB 1J'
         elif this_scen == 'Gradual80R-50_e085':
             surv_vals = [0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8, 0.6, 0.4, 0.4, 0.6, 0.8, 0.8, 0.8]
             rpos_vals = np.zeros(n_elec) - 0.5
-            espace = 0.85
+            array = 'AB Helix'
         elif this_scen == 'Gradual50R00':
             surv_vals = [0.5, 0.5, 0.35, 0.2, 0.2, 0.35, 0.5, 0.5, 0.5, 0.35, 0.2, 0.2, 0.35, 0.5, 0.5, 0.5]
             rpos_vals = np.zeros(n_elec)
@@ -152,4 +153,4 @@ def set_scenario(this_scen, n_elec):
             rpos_vals = [0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125,
                          0.125, 0.125, 0.125]
 
-    return [surv_vals, rpos_vals, espace]
+    return [surv_vals, rpos_vals, array]
