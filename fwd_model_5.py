@@ -65,7 +65,10 @@ def fwd_model_5(mode):
             continue
 
         [surv_vals, electrodes['rpos'], electrodes['array']] = s_scen.set_scenario(scenario, NELEC)
-        electrodes['zpos'] = ea.zpos_for_array(electrodes['array'], GRID['z'], NELEC)  # array centred on the grid
+        electrodes['zpos'] = ea.zpos_for_array(electrodes['array'], GRID['z'])  # array centred on the grid
+        nel = len(electrodes['zpos'])  # number of contacts in this scenario's electrode array
+        COCHLEA['res1'] = fp['resInt'] * np.ones(nel)  # Note these values do not match those of Goldwyn et al., 2010
+        COCHLEA['res2'] = fp['resExt'] * np.ones(nel)  # resistivities are in Ohm*cm (conversion to Ohm*mm occurs later)
 
         if not os.path.isdir(FWDOUTPUTDIR):
             os.makedirs(FWDOUTPUTDIR)
@@ -73,7 +76,7 @@ def fwd_model_5(mode):
         # Additional setup
         RUN_INFO['scenario'] = scenario
         RUN_INFO['run_time'] = datetime.datetime.now()
-        COCHLEA['radius'] = np.ones(NELEC) * fp['cylRadius']  # note that '.rpos' is in mm, must fit inside the radius
+        COCHLEA['radius'] = np.ones(nel) * fp['cylRadius']  # note that '.rpos' is in mm, must fit inside the radius
 
         # Construct the simParams structure
         sim_params['cochlea'] = COCHLEA
@@ -92,7 +95,7 @@ def fwd_model_5(mode):
         rlvltable = np.stack((avec, rlvec))  # start with the e-field(s) created above, but remove the current scaling
         NEURONS['rlvl'] = rlvltable
 
-        thr_sim_db = np.empty((NELEC, n_sig))  # Array for threshold data for different stim elecs and sigma values
+        thr_sim_db = np.empty((nel, n_sig))  # Array for threshold data for different stim elecs and sigma values
         thr_sim_db[:] = np.nan
 
         # Get survival values for all 330 clusters from the 16 values at electrode positions.
@@ -115,7 +118,7 @@ def fwd_model_5(mode):
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_thresh_' + scenario + '.csv'
             with open(outfile, mode='w') as data_file:
                 data_writer = csv.writer(data_file, delimiter=',', quotechar='"')
-                for row in range(0, NELEC):
+                for row in range(0, nel):
                     # TODO Need to have all values of sigma saved on this line. can do brute-force for
                     # 0, 1 or 2 or 3 values of sigma. Or there must be a pythonic way
                     if n_sig == 1:
@@ -135,7 +138,7 @@ def fwd_model_5(mode):
             data_file.close()
 
         if 'mp_mcl' in all_measures:  # for M levels
-            m_level_db = np.empty(NELEC)  # Array for threshold data for different stim elecs and sigma values
+            m_level_db = np.empty(nel)  # Array for threshold data for different stim elecs and sigma values
             m_level_db[:] = np.nan
             # for i in range(0, n_behavior):  # number of sigma values to test
             sim_params['channel']['sigma'] = 0  # sigmaVals[i]
@@ -146,7 +149,7 @@ def fwd_model_5(mode):
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_mp_mcl_' + scenario + '.csv'
             with open(outfile, mode='w') as data_file:
                 data_writer = csv.writer(data_file, delimiter=',', quotechar='"')
-                for row in range(0, NELEC):
+                for row in range(0, nel):
                     data_writer.writerow([row, surv_vals[row], electrodes['rpos'][row], m_level_db[row]])
             data_file.close()
 
@@ -178,7 +181,7 @@ def fwd_model_5(mode):
         ## TODO -- generlaize -- make plots for all types of measures
         if if_plot:
             fig1, ax1 = plt.subplots()
-            ax1.plot(np.arange(0, NELEC) + 1, thr_sim_db, marker='o')
+            ax1.plot(np.arange(0, nel) + 1, thr_sim_db, marker='o')
             title_text = 'Threshold ' + scenario
             ax1.set(xlabel='Electrode number', ylabel='Threshold (dB)', title=title_text)
             plt.show()

@@ -67,15 +67,16 @@ def load_2d_threshold_maps(sig_vals, es_text):
     return maps
 
 
-def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
+def load_scenario_or_subject_data(scenario):
     """Load survival/rpos/electrode-array/sigma values for one scenario or subject, then finalize thr_data:
     for a synthetic scenario, load the forward model's own per-scenario threshold CSV; for a real
-    subject, apply a monopolar/tripolar offset correction against the 2D maps. Mutates
-    thresh_summary_full[scen, 0, :, :] in place, and (for scenarios) electrodes['rpos'] in place,
-    exactly as the original inline code did.
+    subject, apply a monopolar/tripolar offset correction against the 2D maps. Sets electrodes['rpos']
+    in place for scenarios, as the original inline code did.
 
     Returns: use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr,
-    overall_offset_db (np.nan for scenarios, where no offset correction is applied).
+    overall_offset_db (np.nan for scenarios, where no offset correction is applied), and
+    thresh_summary_full, shape (1, 2, 2, n) for this scenario's n contacts, with the target thresholds in
+    [0, 0, 0, :] (MP) and [0, 0, 1, :] (TP).
     """
     use_fwd_model = is_scenario(scenario)
     sim_params['run_info']['scenario'] = scenario
@@ -97,6 +98,9 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
         sig_vals = retval[2]
         array = retval[3]  # electrode array name
 
+    nel = ea.get_array(array).n_contacts
+    scen = 0
+    thresh_summary_full = np.zeros((1, 2, 2, nel))
     es_text = ea.spacing_label(ea.map_spacing(array))  # 2D maps are made per (uniform) spacing
 
     maps = load_2d_threshold_maps(sig_vals, es_text)
@@ -140,7 +144,10 @@ def load_scenario_or_subject_data(scen, scenario, thresh_summary_full):
         thresh_summary_full[scen, 0, 0, :] = thr_data['thrmp_db']
         thresh_summary_full[scen, 0, 1, :] = thr_data['thrtp_db']
 
-    return use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr, overall_offset_db
+    for name in ('thrmp_db', 'thrtp_db'):
+        if len(thr_data[name]) != nel:
+            raise ValueError(f'{scenario}: {len(thr_data[name])} {name} values, but its array {array!r} has {nel} contacts')
+    return use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr, overall_offset_db, thresh_summary_full
 
 
 def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_data, thrsimmp, thrsimtp,
@@ -148,6 +155,7 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
                           if_plot, if_save_npy, unsupervised):
     """Write the per-scenario CSV and .npy result files, and (if if_plot) trigger the summary plot.
     fit_results is the dict returned by inverse_model_multi2.compute_fit_errors()."""
+    nel = len(fitrposvals)  # number of contacts in this run's electrode array
     import plot_inverse_results  # imported here to avoid a module-load-time circular import
 
     thrsim = fit_results['thrsim']
@@ -176,9 +184,9 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
                       'SurvError (Nan)', 'offset', 'Note']
         data_writer.writerow(header)
         end_note = ('end electrode: not measured; position and survival set only through their effect on '
-                    'electrodes 2/15' if fit_end_electrodes else 'end electrode: position and survival copied from neighbour')
+                    f'electrodes 2/{nel - 1}' if fit_end_electrodes else 'end electrode: position and survival copied from neighbour')
 
-        for row in range(NELEC):
+        for row in range(nel):
             t1 = row
             t2 = thr_data['thrmp_db'][row]
             t3 = thr_data['thrtp_db'][row]
@@ -191,29 +199,29 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
             t7 = fitrposvals[row]
             t8 = survvals[row] if use_fwd_model else np.nan
             t9 = fitsurvvals[row]
-            t10 = np.nan if row in (0, NELEC - 1) else rposerrs[row - 1]  # rposerrs holds electrodes 2-15 only
+            t10 = np.nan if row in (0, nel - 1) else rposerrs[row - 1]  # rposerrs holds electrodes 2 to nel-1 only
             if use_fwd_model:
                 # Note: the original only reassigned t11/t12 to nan at the two end rows and left
                 # t11 (interior rows) as survivalerrs[row-1]; t12 was never reassigned for interior
                 # rows, so it kept whatever value it last held (nan, from row 0) -- i.e. t12 was
                 # always nan here in practice. Written directly as nan below for the same result.
-                t11 = np.nan if row in (0, NELEC - 1) else survivalerrs[row - 1]
+                t11 = np.nan if row in (0, nel - 1) else survivalerrs[row - 1]
                 t12 = np.nan
             else:
                 t11 = np.nan
                 t12 = overall_offset_db
 
             data_writer.writerow([t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12,
-                                  end_note if row in (0, NELEC - 1) else ''])
+                                  end_note if row in (0, nel - 1) else ''])
 
-        # mean errors over electrodes 2-15, the electrodes the fit is scored on
+        # mean errors over electrodes 2 to nel-1, the electrodes the fit is scored on
         thr_err_mp = np.abs(np.subtract(thrsim[0][0][1:-1], thrtargs[0][0][1:-1]))
         ovrl_mean_mp_err = np.nanmean(thr_err_mp)
         thr_err_tp = np.abs(np.subtract(thrsim[1][0][1:-1], thrtargs[1][0][1:-1]))
         ovrl_mean_tp_err = np.nanmean(thr_err_tp)  # TP is NaN at the end electrodes (no tripolar value)
 
         data_writer.writerow(" ")  # blank line
-        data_writer.writerow(['Mean (electrodes 2-15): ', ' ', 'MP_err: ', ovrl_mean_mp_err, ' TP_err: ',
+        data_writer.writerow([f'Mean (electrodes 2-{nel - 1}): ', ' ', 'MP_err: ', ovrl_mean_mp_err, ' TP_err: ',
                               ovrl_mean_tp_err])
 
     # Save values in npy format. overall_offset_db (dB subtracted from the measured subject thresholds

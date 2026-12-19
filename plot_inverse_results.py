@@ -11,9 +11,9 @@ from common_params import *  # import common values across all models
 import subject_data
 
 def select_electrode_conditions(distance, survival, n_deactivate=4, n_focus=7, max_adjacent=2,
-                                    no_focus=(0, 15), deact_thr=0.1, focus_thr=1.0, no_deactivate=(0, 1, 15)):
+                                    no_focus=None, deact_thr=0.1, focus_thr=1.0, no_deactivate=None):
     """Electrode selections for three stimulation conditions, from per-electrode fitted distance and
-    neuronal survival (16 values each, electrode order).
+    neuronal survival (one value per contact, electrode order).
 
       A: focus up to n_focus electrodes with the greatest distance; nothing deactivated. If focus_thr
          is given, only electrodes with distance strictly greater than focus_thr can be focused (so
@@ -25,15 +25,20 @@ def select_electrode_conditions(distance, survival, n_deactivate=4, n_focus=7, m
       C: deactivate the same electrodes as B, and focus up to n_focus remaining (active) electrodes
          with the greatest distance (same focus_thr rule as A).
 
-    Electrodes listed in no_deactivate (0-based indices) are never deactivated. By default: index 1
-    (electrode #2, which cannot be deactivated) and the end electrodes 0 and 15 (#1 and #16), whose
-    survival is not measured (see objectivefunc_lmfit_all in inverse_model_multi3.py).
+    Electrodes listed in no_deactivate (0-based indices) are never deactivated. By default: the end
+    electrodes (indices 0 and n-1), whose survival is not measured, and the electrodes next to them
+    (indices 1 and n-2), which are never deactivated (see objectivefunc_lmfit_all in inverse_model_multi3.py).
     NaN survival -> never deactivated; NaN distance -> never focused. 'Up to': if no valid set of
     n_deactivate exists (NaNs / strict adjacency limit), the largest valid set is used.
     Returns {'A': {'deactivate': idx, 'focus': idx}, 'B': {...}, 'C': {...}} with sorted 0-based
     index arrays (add 1 for electrode numbers)."""
     distance = np.asarray(distance, dtype=float)
     survival = np.asarray(survival, dtype=float)
+    last = len(distance) - 1  # index of the last contact
+    if no_focus is None:
+        no_focus = (0, last)
+    if no_deactivate is None:
+        no_deactivate = (0, 1, last - 1, last)  # never the end contacts or the ones next to them
 
     def longest_run(idx):
         run = best = 1
@@ -108,8 +113,9 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
          _, rpos_err_metric, _, ct_vals] = results[:n_core]
 
     # Make plots
-    xvals = np.arange(0, NELEC) + 1
-    l_e = NELEC - 1  # last electrode to plot
+    nel = len(fitrposvals)  # number of contacts in this run's electrode array
+    xvals = np.arange(0, nel) + 1
+    l_e = nel - 1  # last electrode to plot
 
     # All on one plot
     figrows = 3
@@ -158,10 +164,10 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                       '; mean thr error (dB): ' + '%.2f' % mean_thr_err + '\nMP: sigma = %.1f' % sig_vals[0] +
                       ' TP: sigma = %.1f' % sig_vals[1] + fl_text)
     axs[0].set(xlabel='Electrode number', ylabel=yl, title=title_text)
-    axs[0].set_xlim(0, 17)
+    axs[0].set_xlim(0, nel + 1)
     axs[0].legend(loc='upper right', ncol=2)
 
-    title_text = 'Fit and actual positions; mean position error, e2-15 (mm): ' + '%.2f' % rpos_err_metric
+    title_text = f'Fit and actual positions; mean position error, e2-{nel - 1} (mm): ' + '%.2f' % rpos_err_metric
     axs[1].plot(xvals[inner] + 0.1, 1 - fitrposvals[inner], marker='o', color='gray', label='fit')
     axs[1].plot(xvals[ends] + 0.1, 1 - fitrposvals[ends], color='gray', label='fit, e1/e16 (not measured)',
                 **end_style)
@@ -174,13 +180,13 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                                 color='black', alpha=0.1)
 
     # initvec holds positions then survival: 16 + 16 values with fit_end_electrodes, 14 + 14 (electrodes 2-15) without
-    n_side = NELEC if fit_end_electrodes else NELEC - 2
+    n_side = nel if fit_end_electrodes else nel - 2
     guess_x = xvals if fit_end_electrodes else xvals[inner]
     if plot_guess:
         axs[1].plot(guess_x, 1 - np.asarray(initvec[:n_side]), marker='o', color='purple', label='initial guess')
 
     axs[1].set(xlabel='Electrode number', ylabel='Electrode distance (mm)', title=title_text)
-    axs[1].set_xlim(0, 17)
+    axs[1].set_xlim(0, nel + 1)
     axs[1].set_ylim(-0.5, 2)
     axs[1].legend()
 
@@ -199,7 +205,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
         axs[2].plot(guess_x, initvec[n_side:], marker='o', color='purple', label='initial guess')
 
     axs[2].set(xlabel='Electrode number', ylabel='Fractional neuronal density', title=title_text)
-    axs[2].set_xlim(0, 17)
+    axs[2].set_xlim(0, nel + 1)
     axs[2].set_ylim(-0.02, 1.02)
     axs[2].legend()
     fig_consol.tight_layout()
@@ -211,7 +217,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
         if if_plot_program_recs:
             # find and indicate electrodes selected for deactivation
             # deact_recs = select_low_survival(fitsurvvals) + 1  # + 1 because the first 1 available is #1
-            # deactivate, focus_comb, focus_only = select_electrodes(fitsurvvals[1:NELEC-1], 1-fitrposvals[1:NELEC-1])
+            # deactivate, focus_comb, focus_only = select_electrodes(fitsurvvals[1:nel-1], 1-fitrposvals[1:nel-1])
 
             conditions = select_electrode_conditions(1-fitrposvals, fitsurvvals, deact_thr=deact_thr,
                                                      focus_thr=focus_thr)
@@ -241,7 +247,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                                 arrowprops=dict(arrowstyle="->", color="blue", lw=3))
 
             # focus only the top 7
-            # myf_only = np.argsort(1-fitrposvals[1:NELEC-1], descending=True)[:7] + 1
+            # myf_only = np.argsort(1-fitrposvals[1:nel-1], descending=True)[:7] + 1
             for idx, elec in enumerate(focus_only):
                 axs[1].plot(xvals[elec]+0.1, 1-fitrposvals[elec], marker='o', color='blue')
 
@@ -295,14 +301,14 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
         axs3.set_ylim([0, 1])
         # now plot initial guesses
         if not fit_end_electrodes:
-            axs3.plot(1 - initvec[0:NELEC-2], initvec[NELEC-2:], 'o', color='red')
-            for i in range(NELEC-2):
-                axs3.plot([1 - fitrposvals[i], 1 - initvec[i]], [fitsurvvals[i], initvec[NELEC-2 + i]], color='black')
+            axs3.plot(1 - initvec[0:nel-2], initvec[nel-2:], 'o', color='red')
+            for i in range(nel-2):
+                axs3.plot([1 - fitrposvals[i], 1 - initvec[i]], [fitsurvvals[i], initvec[nel-2 + i]], color='black')
 
         else:
-            axs3.plot(1 - initvec[0:NELEC], initvec[NELEC:], 'o', color='red')
-            for i in range(NELEC):
-                axs3.plot([1 - fitrposvals[i], 1 - initvec[i]], [fitsurvvals[i], initvec[NELEC + i]], color='black')
+            axs3.plot(1 - initvec[0:nel], initvec[nel:], 'o', color='red')
+            for i in range(nel):
+                axs3.plot([1 - fitrposvals[i], 1 - initvec[i]], [fitsurvvals[i], initvec[nel + i]], color='black')
 
         title_text = this_case + '  Mean position error (mm): ' + '%.2f' % rpos_err_metric
         fig3.suptitle(title_text, fontsize=14)

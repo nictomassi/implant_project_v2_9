@@ -54,7 +54,7 @@ def surv_full(e_pos, surv_vec, grid_pos, start_bin):
         idxa2 = np.argmin(np.abs(grid_pos - e_pos2[0]))
         idxb2 = np.argmin(np.abs(grid_pos - e_pos2[-1]))
         nsurvtemp = np.interp(grid_pos[idxa2:idxb2], e_pos2, surv_vec2)
-        bin_size = int((idxb-idxa)/16)
+        bin_size = int((idxb-idxa)/n_elec)
         # adjust at the apical end. Put values in each bin manually at first
         # should be able to make a loop here
         surv_vals[0:idxa2] = nsurvtemp[0]

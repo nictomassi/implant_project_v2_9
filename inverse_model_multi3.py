@@ -112,7 +112,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         mp_diff = np.subtract(thresh_mp[0], thr_goals['thrmp_db'])
         mp_err = np.nanmean(np.abs(mp_diff))
     else:
-        mp_diff = np.zeros(NELEC)
+        mp_diff = np.zeros(nel)
         mp_err = 0.0
 
     if weights[1] > 0.0:
@@ -122,7 +122,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         tp_diff = np.subtract(thresh_tp[0][1:nel - 1], thr_goals['thrtp_db'][1:nel - 1])
         tp_err = np.nanmean(np.abs(tp_diff))
     else:
-        tp_diff = np.zeros(NELEC)
+        tp_diff = np.zeros(nel)
         tp_err = 0.0
 
     if weights[2] > 0.0:
@@ -133,7 +133,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         mp_mcl_diff = np.subtract(mp_mcl_db[0], thr_goals['mp_mcl_db'])
         mcl_err = np.nanmean(np.abs(np.subtract(mp_mcl_db[0], thr_goals['mp_mcl_db'])))
     else:
-        mp_mcl_diff = np.zeros(NELEC)
+        mp_mcl_diff = np.zeros(nel)
         mcl_err = 0.0
 
     if weights[3] > 0.0:
@@ -148,7 +148,7 @@ def objectivefunc_lmfit_all(par, sigvals, sim_params, f_par, e_field, thr_goals)
         # ecap_diff = np.subtract(ecap, thr_goals['ecap'])
         # ecap_err = np.nanmean(np.abs(np.subtract(ecap, thr_goals['ecap'])))
     else:
-        ecap_diff = np.zeros(NELEC)
+        ecap_diff = np.zeros(nel)
         ecap_err = 0.0
 
     # Calculate errors
@@ -184,9 +184,10 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
     'survival' they're left as zeros, exactly as in the original -- those two modes don't use a
     per-electrode contour-based initial guess.
     """
+    nel = thresh_summary_full.shape[-1]  # number of contacts in this run's electrode array
     par = Parameters()
-    fitrposvals = np.zeros(NELEC)
-    fitsurvvals = np.zeros(NELEC)
+    fitrposvals = np.zeros(nel)
+    fitsurvvals = np.zeros(nel)
     initvec = []
     lb, ub = 0.0, 0.0
 
@@ -197,9 +198,9 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
         if not fit_end_electrodes:
             initvec = np.append(fitrposvals[1:-1], fitsurvvals[1:-1])
             for i, val in enumerate(initvec):  # place values in to the par object
-                if i < NELEC - 2:
+                if i < nel - 2:
                     lb, ub = -0.95, 0.95  # lower and upper bounds for position
-                elif NELEC - 2 <= i < 2 * (NELEC - 2):
+                elif nel - 2 <= i < 2 * (nel - 2):
                     lb, ub = 0.0, 1.0  # density
                 else:  # TODO leftover from tryng to fit external resistivity. Can remove
                     lb, ub = 125, 2500
@@ -208,9 +209,9 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
         else:
             initvec = np.append(fitrposvals, fitsurvvals)
             for i, val in enumerate(initvec):  # place values in to the par object
-                if i < NELEC:
+                if i < nel:
                     lb, ub = -0.95, 0.95  # lower and upper bounds for position
-                elif NELEC <= i < 2 * NELEC:
+                elif nel <= i < 2 * nel:
                     lb, ub = 0.0, 1.0  # density
 
                 par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
@@ -222,18 +223,18 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
         if use_minimizer:
             initvec = np.append(fitrposvals[1:-1], fitsurvvals[1:-1])
             for i, val in enumerate(initvec):  # place values in to the par object
-                if i < NELEC - 2:
+                if i < nel - 2:
                     lb, ub = -0.95, 0.95  # lower and upper bounds for position
-                elif NELEC - 2 <= i < 2 * (NELEC - 2):
+                elif nel - 2 <= i < 2 * (nel - 2):
                     lb, ub = 0.05, 0.95  # density
                 else:  # TODO leftover from tryng to fit external resistivity. Can remove
                     lb, ub = 125, 2500
 
                 par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
         else:
-            initvec = np.append(np.zeros(NELEC), survvals)
+            initvec = np.append(np.zeros(nel), survvals)
             for i, val in enumerate(initvec):
-                if i < 16:
+                if i < nel:
                     par.add('v_%i' % i, value=initvec[i], min=-0.85, max=0.85)  # lower and upper bounds
                 else:
                     par.add('v_%i' % i, value=initvec[i], vary=False)
@@ -250,23 +251,23 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                                                             sig_vals, if_plot_guess_contours, use_fwd_model)
 
         if not fit_end_electrodes:
-            # initvec = np.append(rposvals[1:-1], (np.ones(NELEC - 2) * 0.5))
+            # initvec = np.append(rposvals[1:-1], (np.ones(nel - 2) * 0.5))
             initvec = np.append(rposvals[1:-1], fitsurvvals[1:-1])
 
             if use_minimizer:
                 for i, val in enumerate(initvec):  # place values in to the par object
-                    if i < NELEC - 2:
+                    if i < nel - 2:
                         lb = initvec[i] - pos_slack  # lower and upper bounds for position
                         ub = initvec[i] + pos_slack
                         if lb <= -1 * radius + .05:
                             lb = -1 * radius + .05
-                    elif NELEC - 2 <= i < 2 * (NELEC - 2):
+                    elif nel - 2 <= i < 2 * (nel - 2):
                         lb, ub = 0.1, 0.9  # density
 
                     par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
             else:
                 for i, val in enumerate(initvec):
-                    if i < 16:
+                    if i < nel:
                         lb = rposvals[i] - pos_slack  # lower and upper bounds
                         ub = rposvals[i] + pos_slack
                         if lb <= -1 * radius:
@@ -277,11 +278,11 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                         lb, ub = 0.1, 1.0
                     par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
         else:
-            # initvec = np.append(rposvals, (np.ones(NELEC) * 0.5))
+            # initvec = np.append(rposvals, (np.ones(nel) * 0.5))
             initvec = np.append(rposvals, fitsurvvals)
             if use_minimizer:
                 for i, val in enumerate(initvec):  # place values in to the par object
-                    if i < NELEC:
+                    if i < nel:
                         lb = initvec[i] - pos_slack  # lower and upper bounds for position
                         ub = initvec[i] + pos_slack
                         if lb <= -1 * radius:
@@ -294,7 +295,7 @@ def build_lmfit_parameters(fit_mode, scen, thresh_summary_full, mono_thr, tripol
                     par.add('v_%i' % i, value=initvec[i], min=lb, max=ub)
             else:
                 for i, val in enumerate(initvec):
-                    if i < 16:
+                    if i < nel:
                         lb = rposvals[i] - pos_slack  # lower and upper bounds
                         ub = rposvals[i] + pos_slack
                         if lb <= -1 * radius:
@@ -314,17 +315,18 @@ def run_fit_and_extract(par, sig_vals, fp, act_vals, thr_data):
     """Run the lmfit Minimizer for one scenario/subject, extract the fitted rpos/survival vectors,
     and simulate MP/TP thresholds from the fit. Returns (fitrposvals, fitsurvvals, thrsimmp, thrsimtp).
     """
+    nel = len(sim_params['electrodes']['zpos'])  # number of contacts in this run's electrode array
     minner = Minimizer(objectivefunc_lmfit_all, par, nan_policy='omit',
                        fcn_args=(sig_vals, sim_params, fp, act_vals, thr_data))
     result = minner.minimize(method='least_squares', ftol=fit_tol, diff_step=0.1)
 
-    fitrposvals = np.zeros(NELEC)
-    fitsurvvals = np.zeros(NELEC)
+    fitrposvals = np.zeros(nel)
+    fitsurvvals = np.zeros(nel)
     if not fit_end_electrodes:  # store the results in the right place
-        for i in range(NELEC - 2):
+        for i in range(nel - 2):
             vname = 'v_%i' % i
             fitrposvals[i + 1] = result.params[vname]
-            vname = 'v_%i' % (i + NELEC - 2)
+            vname = 'v_%i' % (i + nel - 2)
             fitsurvvals[i + 1] = result.params[vname]
 
         fitrposvals[0] = fitrposvals[1]
@@ -332,10 +334,10 @@ def run_fit_and_extract(par, sig_vals, fp, act_vals, thr_data):
         fitsurvvals[0] = fitsurvvals[1]
         fitsurvvals[-1] = fitsurvvals[-2]
     else:
-        for i in range(NELEC):
+        for i in range(nel):
             vname = 'v_%i' % i
             fitrposvals[i] = result.params[vname]
-            vname = 'v_%i' % (i + NELEC)
+            vname = 'v_%i' % (i + nel)
             fitsurvvals[i] = result.params[vname]
 
     sim_params['electrodes']['rpos'] = fitrposvals
@@ -367,6 +369,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
     """Compute per-scenario threshold/position/survival error metrics, mutating the summary
     accumulator arrays/lists in place (same style as the original). Returns a dict of the values
     save_scenario_results() needs to write the per-scenario CSV/npy files."""
+    nel = len(fitrposvals)  # number of contacts in this run's electrode array
     thrsim = [thrsimmp[0]], [thrsimtp[0]]
     thrtargs = [[thr_data['thrmp_db']], [thr_data['thrtp_db']]]
 
@@ -384,7 +387,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
     rposvals = None
 
     if use_fwd_model:
-        [survvals, rposvals, _array] = s_scen.set_scenario(scenario, NELEC)
+        [survvals, rposvals, _array] = s_scen.set_scenario(scenario, nel)
         survvals, rposvals = np.asarray(survvals, dtype=float), np.asarray(rposvals, dtype=float)
         # Errors over electrodes 2-15 in both modes: the end values are either copies of their
         # neighbours (fit_end_electrodes False) or only loosely constrained (fit_end_electrodes True). Always 14 values,
@@ -404,7 +407,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
 
     else:  # for subjects
         ct_vals = subject_data.subj_ct_data(subject)
-        survivalerrs = np.full(NELEC - 2, np.nan)  # true survival is unknown for subjects
+        survivalerrs = np.full(nel - 2, np.nan)  # true survival is unknown for subjects
 
         if np.any(ct_vals):  # position errors vs CT over electrodes 2-15, in both modes
             rposerrs = np.abs(np.subtract(fitrposvals[1:-1], ct_vals[1:-1]))
@@ -414,7 +417,7 @@ def compute_fit_errors(scen, scenario, subject, use_fwd_model, thr_data, thrsimm
             [dist_corr[scen], dist_corr_p[scen]] = stats.pearsonr(1 - ct_vals[1:-1], 1 - fitrposvals[1:-1])
         else:
             rpos_summary.append(fitrposvals)
-            rposerrs = np.full(NELEC - 2, np.nan)  # no CT data
+            rposerrs = np.full(nel - 2, np.nan)  # no CT data
             rpos_err_metric = np.nan
             rpos_err_summary[scen] = np.nan
 
@@ -466,21 +469,21 @@ def _process_scenario(scen, scenario, fit_mode_local, if_plot_local, if_save_npy
     fp = _worker_fp
     act_vals = _worker_act_vals
 
-    # Single-scenario-sized local accumulator; only index 0 is ever touched.
-    local_thresh_summary_full = np.zeros((1, 2, 2, NELEC))
-
-    (use_fwd_model, sig_vals, array, thr_data, subject,
-     mono_thr, tripol_thr, overall_offset_db) = load_scenario_or_subject_data(0, scenario, local_thresh_summary_full)
+    # local_thresh_summary_full: single-scenario accumulator (only index 0 is used), sized by the loader
+    # once it knows this scenario's electrode array
+    (use_fwd_model, sig_vals, array, thr_data, subject, mono_thr, tripol_thr, overall_offset_db,
+     local_thresh_summary_full) = load_scenario_or_subject_data(scenario)
+    nel = local_thresh_summary_full.shape[-1]  # number of contacts in this scenario's electrode array
 
     electrodes['array'] = array
-    electrodes['zpos'] = ea.zpos_for_array(array, GRID['z'], NELEC)  # array centred on the grid
+    electrodes['zpos'] = ea.zpos_for_array(array, GRID['z'], nel)  # array centred on the grid
 
-    survvals = np.empty(NELEC)
+    survvals = np.empty(nel)
     survvals[:] = np.nan
     ct_data = {'stdiameter': [], 'scala': [], 'elecdist': [], 'espace': ea.get_array(array).spacing, 'type': [], 'insrt_base': [],
                'insert_apex': []}
     radius = 1.0
-    ct_data['stdiameter'] = radius * 2.0 * (np.zeros(NELEC) + 1.0)
+    ct_data['stdiameter'] = radius * 2.0 * (np.zeros(nel) + 1.0)
 
     if np.isnan(thr_data['thrtp_sigma']) or thr_data['thrtp_sigma'] < 0.75 or thr_data['thrtp_sigma'] > 1:
         # The original called exit() here, which would stop the whole (serial) script. A worker
@@ -575,7 +578,9 @@ def inverse_model_multi(mode):  # Start this script
     num_scen = len(scenarios)
     # Set up array for summary values
     thresh_err_summary = np.zeros((num_scen, 2))
-    thresh_summary_full = np.zeros((num_scen, 2, 2, NELEC))  # indices: scenario, (target, fit), sigma, electrodes
+    # per scenario: (target, fit) x sigma x electrodes. A list, as scenarios may use arrays with different
+    # numbers of contacts; saved as one array (num_scen, 2, 2, n) when they all have the same number.
+    thresh_summary_full = [None] * num_scen
     rpos_summary = [None] * num_scen
     rpos_err_summary = np.zeros(num_scen)
     surv_err_summary = np.zeros(num_scen)
@@ -600,7 +605,7 @@ def inverse_model_multi(mode):  # Start this script
             (scen, te_row, tsf_row, rpos_entry, rpos_err_val, surv_err_val,
              dcorr_val, dcorr_p_val) = fut.result()
             thresh_err_summary[scen, :] = te_row
-            thresh_summary_full[scen, :, :, :] = tsf_row
+            thresh_summary_full[scen] = tsf_row
             rpos_summary[scen] = rpos_entry
             rpos_err_summary[scen] = rpos_err_val
             surv_err_summary[scen] = surv_err_val
@@ -618,6 +623,9 @@ def inverse_model_multi(mode):  # Start this script
     print(s.getvalue())
 
     print('Completed inverse model on ', num_scen, ' scenarios in total time of: %.2f' % ps.total_tt, ' s.')
+
+    if len({row.shape for row in thresh_summary_full}) == 1:
+        thresh_summary_full = np.array(thresh_summary_full)  # same layout as before: (num_scen, 2, 2, n)
 
     save_summary_results(scenarios, thresh_err_summary, rpos_err_summary, surv_err_summary,
                          dist_corr, dist_corr_p, thresh_summary_full, rpos_summary, if_save_npy)

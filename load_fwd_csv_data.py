@@ -27,8 +27,10 @@ def _sigma_column(target_sigma, tol=1e-9):
 
 def load_fwd_csv_data(loadfile, mode):
 
-    thr_data = {'thrmp_db': np.zeros(NELEC), 'thrmp': np.zeros(NELEC), 'thrtp_db': np.zeros(NELEC),
-                'thrtp': np.zeros(NELEC), 'thrtp_sigma': TP_SIGMA, 'mp_mcl_db': np.zeros(NELEC)}
+    with open(loadfile) as f:  # one row per electrode (as written by fwd_model_5.py)
+        nel = sum(1 for row in csv.reader(f) if row)
+    thr_data = {'thrmp_db': np.zeros(nel), 'thrmp': np.zeros(nel), 'thrtp_db': np.zeros(nel),
+                'thrtp': np.zeros(nel), 'thrtp_sigma': TP_SIGMA, 'mp_mcl_db': np.zeros(nel)}
     ct_data = {'stdiameter': [], 'scala': [], 'elecdist': [], 'espace': 1.1, 'type': [], 'insrt_base': [],
                'insert_apex': []}
 
