@@ -155,13 +155,66 @@ def zpos_for_array(name, grid_z, n_expected=None, path=ARRAY_FILE):
 
 
 def map_spacing(name, path=ARRAY_FILE):
-    """The spacing (mm) of a uniformly spaced array, which selects its 2D forward-model maps. The maps are
-    made for uniform spacing only, so a non-uniform array (CI22, CI24) raises an error for now."""
+    """The spacing (mm) of a uniformly spaced array. Raises for a non-uniform array (CI22, CI24): use
+    contact_gaps / contact_map_labels, which give each contact its own 2D map."""
     sp = get_array(name, path).spacing
     if sp is None:
-        raise ValueError(f'Array {name!r} is not uniformly spaced; 2D maps for non-uniform arrays are '
-                         f'not available yet.')
+        raise ValueError(f'Array {name!r} is not uniformly spaced; use contact_map_labels() for its 2D maps.')
     return sp
+
+
+# --- Per-contact 2D maps ---------------------------------------------------------------------------
+# A 2D map (threshold over uniform survival x rpos) depends only on the stimulated contact and its two
+# neighbours (the tripolar flankers), i.e. on the pair of gaps (apical gap, basal gap) around the
+# contact. Each contact therefore gets the map for its own gap pair. Contacts with the same pair share a
+# map file: a uniform array needs a single map (the '_espace_XXX' maps the model has always used); CI22
+# needs three, CI24 about twenty. The end contacts have one neighbour only; they get the map for their
+# single gap on both sides (only their monopolar threshold is used, and they are not fitted).
+GAP_DECIMALS = 4  # gaps from the workbook are given to 0.01 mm; rounding removes floating-point noise
+
+
+def contact_gaps(name, path=ARRAY_FILE):
+    """[(apical gap, basal gap)] in mm for each contact of the array, in model order."""
+    arr = get_array(name, path)
+    if arr.spacing is not None:  # uniform: the listed spacing exactly, as the maps have always used
+        return [(arr.spacing, arr.spacing)] * arr.n_contacts
+    g = [round(float(x), GAP_DECIMALS) for x in arr.gaps]
+    return [(g[0], g[0])] + [(g[i - 1], g[i]) for i in range(1, len(g))] + [(g[-1], g[-1])]
+
+
+def gap_pair_label(apical_gap, basal_gap):
+    """File-name suffix of the 2D maps for a contact with these gaps: spacing_label() when the two gaps
+    are equal ('_espace_085'), otherwise '_gaps_085_095' (apical gap first)."""
+    if abs(apical_gap - basal_gap) < 1e-9:
+        return spacing_label(apical_gap)
+    return '_gaps_' + spacing_label(apical_gap)[len('_espace_'):] + '_' + spacing_label(basal_gap)[len('_espace_'):]
+
+
+def contact_map_labels(name, path=ARRAY_FILE):
+    """The 2D-map file suffix for each contact of the array, in model order."""
+    return [gap_pair_label(a, b) for a, b in contact_gaps(name, path)]
+
+
+def gap_pairs_for_arrays(names, path=ARRAY_FILE):
+    """The distinct (apical gap, basal gap) pairs needed for the maps of the named arrays, in order of
+    first appearance."""
+    pairs = []
+    for name in names:
+        for pr in contact_gaps(name, path):
+            if not any(gap_pair_label(*pr) == gap_pair_label(*q) for q in pairs):
+                pairs.append(pr)
+    return pairs
+
+
+def zpos_for_gap_pair(apical_gap, basal_gap, n_contacts, grid_z, path=ARRAY_FILE):
+    """z positions of an n_contacts array, centred on the grid, whose middle contact (index
+    n_contacts // 2 - 1, the one the 2D forward model stimulates) has these gaps on its apical and basal
+    sides. Equal gaps give exactly the uniform array zpos_for_espace() gives."""
+    if abs(apical_gap - basal_gap) < 1e-9:
+        return zpos_for_espace(apical_gap, n_contacts, grid_z, path)
+    mid = n_contacts // 2 - 1
+    gaps = [apical_gap] * mid + [basal_gap] * (n_contacts - 1 - mid)
+    return place_array(np.concatenate(([0.0], np.cumsum(gaps))), grid_z)
 
 
 def spacing_label(espace):

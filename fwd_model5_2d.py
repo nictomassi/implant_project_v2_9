@@ -126,11 +126,17 @@ def _process_surv_row(j, surv, rpos_vals, all_sig_vals, na_sig, ndim, mcl_idx, a
 
 # --- Main entry point --------------------------------------------------------------------------
 
-# Arrays (names in Electrode_array_list.xlsx) to make 2D maps for; one set of map files per array spacing.
-# Before Stage 3b this was espace_range = [0.85, 1.1, 0.975] (AB Helix, AB 1J, AB MidScala). CI24M
-# (22 contacts, 0.75 mm; same geometry as CI22M) added for the Cochlear arrays. A number in place of a name
-# is taken as the spacing of a 16-contact uniform array.
-MAP_ARRAYS = ['AB Helix', 'AB 1J', 'AB MidScala', 'CI24M']
+# Arrays (names in Electrode_array_list.xlsx) to make 2D maps for. Each contact gets the map for its own
+# pair of gaps to its neighbours (electrode_arrays.contact_gaps); contacts with the same gap pair share one
+# set of map files, so a uniform array needs one set ('_espace_XXX'), CI22 three, CI24 about twenty
+# ('_gaps_XXX_YYY' for unequal gaps). Before Stage 3b this was espace_range = [0.85, 1.1, 0.975]
+# (AB Helix, AB 1J, AB MidScala). A number in place of a name is taken as a uniform spacing.
+MAP_ARRAYS = ['AB Helix', 'AB 1J', 'AB MidScala', 'CI24M', 'CI22', 'CI24']
+MAP_N_CONTACTS = 16  # contacts in the array used to make each map (only the middle three matter)
+# Which map sets also save their neuron-activation and ECAP arrays (neuronact_*.npz, ecap_*.npz, about
+# 0.9 GB per set; read only by fig3_neuron_activation.py): True (all), False (none), or 'equal_gaps'
+# (only maps for equal gaps, i.e. the '_espace_XXX' ones, as before per-contact maps).
+SAVE_ACTIVATION_NPZ = 'equal_gaps'
 
 
 def fwd_model_2d(mode):
@@ -139,7 +145,8 @@ def fwd_model_2d(mode):
     ec_thresh = 300  # neurons; ecap growth curve threshold target
     # TODO:  now loops on espace values. Looping can now be removed from the param_survey script
     if mode == 'main':
-        map_range = MAP_ARRAYS
+        map_range = ea.gap_pairs_for_arrays([m for m in MAP_ARRAYS if isinstance(m, str)])
+        map_range += [(float(m), float(m)) for m in MAP_ARRAYS if not isinstance(m, str)]
 
         pass  # proceed as normal
     elif mode == 'survey':
@@ -158,7 +165,7 @@ def fwd_model_2d(mode):
         NEURONS['act_stdrel'] = tempdata[1]
         NEURONS['thrtarg'] = 100
         NEURONS['act_ctr'] = tempdata[2]
-        map_range = [tempdata[3]]  # one spacing
+        map_range = [(float(tempdata[3]), float(tempdata[3]))]  # one spacing
     else:  # should not happen
         print('fwd_model called with unrecognized mode: ', mode)
         exit()
@@ -207,15 +214,11 @@ def fwd_model_2d(mode):
     with cf.ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker,
                                  initargs=(FIELDTABLE,)) as executor:
 
-        for this_map in map_range:
-            if isinstance(this_map, str):  # an array name
-                this_es = ea.map_spacing(this_map)
-                zpos = ea.zpos_for_array(this_map, GRID['z'])  # array centred on the grid
-            else:  # a spacing
-                this_es = float(this_map)
-                zpos = ea.zpos_for_espace(this_es, NELEC, GRID['z'])
+        for gap_apical, gap_basal in map_range:
+            zpos = ea.zpos_for_gap_pair(gap_apical, gap_basal, MAP_N_CONTACTS, GRID['z'])  # centred on the grid
             nel = len(zpos)
-            es_text = ea.spacing_label(this_es)
+            es_text = ea.gap_pair_label(gap_apical, gap_basal)
+            print('2D maps for gaps (apical, basal) =', (gap_apical, gap_basal), '->', es_text)
 
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_' + descrip + es_text + '.csv'
 
@@ -343,11 +346,13 @@ def fwd_model_2d(mode):
             print('min TP thr:  ', np.min(thr_sim_db[:, :, 1]))
             print('max TP thr:  ', np.max(thr_sim_db[:, :, 1]))
 
-            # Save neuron activation data into a binary file
-            np.savez(FWDOUTPUTDIR + 'neuronact_' + STD_TEXT + es_text, surv_grid_vals, rpos_grid_vals, neuronact)
+            if SAVE_ACTIVATION_NPZ is True or (SAVE_ACTIVATION_NPZ == 'equal_gaps' and
+                                                 abs(gap_apical - gap_basal) < 1e-9):
+                # Save neuron activation data into a binary file
+                np.savez(FWDOUTPUTDIR + 'neuronact_' + STD_TEXT + es_text, surv_grid_vals, rpos_grid_vals, neuronact)
 
-            #  Save ecap data to a binary file
-            np.savez(FWDOUTPUTDIR + 'ecap_' + STD_TEXT + es_text, surv_grid_vals, rpos_grid_vals, ecap_all)
+                #  Save ecap data to a binary file
+                np.savez(FWDOUTPUTDIR + 'ecap_' + STD_TEXT + es_text, surv_grid_vals, rpos_grid_vals, ecap_all)
 
     # Plot the results
     if if_plot:

@@ -102,13 +102,18 @@ def get_thresholds(field_table: np.ndarray, field_params: dict, sim_params: dict
     if nelec == 1:
         mid = len(sim_params['electrodes']['zpos']) // 2 - 1  # a middle electrode (index 7 of 16)
         elec_vals = range(mid, mid + 1)
-        # set the position manually in the center of the array
-        espace = sim_params['electrodes']['zpos'][elec_vals[0]] - sim_params['electrodes']['zpos'][elec_vals[0] - 1]
+        # set the position manually in the center of the array, keeping the contact's gaps to its apical
+        # and basal neighbours (equal for a uniform array; see electrode_arrays.zpos_for_gap_pair)
+        zp = sim_params['electrodes']['zpos']
+        gap_apical = zp[elec_vals[0]] - zp[elec_vals[0] - 1]
+        gap_basal = zp[elec_vals[0] + 1] - zp[elec_vals[0]]
+        if abs(gap_basal - gap_apical) < 1e-9:
+            gap_basal = gap_apical  # uniform: exactly the original symmetric placement
         neuron_midpoint = np.max(sim_params['grid']['z']) / 2.0
         elec_pos = neuron_midpoint  # fixed position in center of neuron array
         sim_params['electrodes']['zpos'][elec_vals[0]] = elec_pos
-        sim_params['electrodes']['zpos'][elec_vals[0] - 1] = elec_pos - espace
-        sim_params['electrodes']['zpos'][elec_vals[0] + 1] = elec_pos + espace
+        sim_params['electrodes']['zpos'][elec_vals[0] - 1] = elec_pos - gap_apical
+        sim_params['electrodes']['zpos'][elec_vals[0] + 1] = elec_pos + gap_basal
     else:
         if sim_params['channel']['sigma'] == 0.0:  # monopolar
             elec_vals = range(0, nelec)

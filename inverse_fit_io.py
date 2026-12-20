@@ -101,11 +101,14 @@ def load_scenario_or_subject_data(scenario):
     nel = ea.get_array(array).n_contacts
     scen = 0
     thresh_summary_full = np.zeros((1, 2, 2, nel))
-    es_text = ea.spacing_label(ea.map_spacing(array))  # 2D maps are made per (uniform) spacing
-
-    maps = load_2d_threshold_maps(sig_vals, es_text)
-    mono_thr = maps.get('mono_thr')
-    tripol_thr = maps.get('tripol_thr')
+    # Each contact has its own 2D maps, for its gaps to its neighbours (electrode_arrays.contact_map_labels);
+    # contacts with the same gaps share them (a uniform array has a single set). mono_thr and tripol_thr
+    # are lists with one map per contact; unique_maps holds each distinct set once.
+    map_labels = ea.contact_map_labels(array)
+    unique_maps = {lab: load_2d_threshold_maps(sig_vals, lab) for lab in dict.fromkeys(map_labels)}
+    mono_thr = [unique_maps[lab].get('mono_thr') for lab in map_labels]
+    tripol_thr = [unique_maps[lab].get('tripol_thr') for lab in map_labels]
+    inner_maps = [unique_maps[lab] for lab in dict.fromkeys(map_labels[1:-1])]  # maps of the fitted contacts
 
     overall_offset_db = np.nan
     if use_fwd_model:
@@ -136,8 +139,9 @@ def load_scenario_or_subject_data(scenario):
         thr_data['thrtp_db'] = np.append(thr_data['thrtp_db'], np.nan)
 
         # Calculate offset to get closer to what the model can produce
-        mp_offset_db = np.nanmean(thr_data['thrmp_db']) - np.nanmean(mono_thr)
-        tp_offset_db = np.nanmean(thr_data['thrtp_db']) - np.nanmean(tripol_thr)
+        # (with a single map, as for a uniform array, these are the means of that map, as before)
+        mp_offset_db = np.nanmean(thr_data['thrmp_db']) - np.nanmean(np.stack([m['mono_thr'] for m in inner_maps]))
+        tp_offset_db = np.nanmean(thr_data['thrtp_db']) - np.nanmean(np.stack([m['tripol_thr'] for m in inner_maps]))
         overall_offset_db = np.mean([mp_offset_db, tp_offset_db])
         thr_data['thrmp_db'] -= overall_offset_db
         thr_data['thrtp_db'] -= overall_offset_db

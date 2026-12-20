@@ -74,6 +74,7 @@ def estimate_initial_guesses(thresh_summary_full, scen, mono_thr, tripol_thr, si
     heuristic when the contours don't intersect, and to the mean of all intersections when there's
     more than one. If a target threshold is outside the range of its 2D map (so there is no contour
     at all), the previous electrode's guess is used (or rpos 0.0, survival 0.5 for the first one).
+    mono_thr, tripol_thr: lists with one 2D map per contact (see inverse_fit_io.load_scenario_or_subject_data).
     Returns (fitrposvals, fitsurvvals), both length nel (the array's number of contacts), with the end electrodes copied from their
     neighbors.
 
@@ -85,11 +86,17 @@ def estimate_initial_guesses(thresh_summary_full, scen, mono_thr, tripol_thr, si
     fitrposvals = np.zeros(nel)
     fitsurvvals = np.zeros(nel)
     titletext = ''
-    # TP map as a function of (survival, rpos), for evaluating it at points along the MP contour
-    tp_interp = RegularGridInterpolator((surv_grid_vals[2:], rpos_grid_vals), tripol_thr[2:, :],
-                                        bounds_error=False, fill_value=None)
+    all_mono_thr, all_tripol_thr = mono_thr, tripol_thr  # one 2D map per contact (its own gaps)
+    tp_interps = {}
 
     for i in range(1, nel - 1):  # Fit params for each electrode (except ends, where there is no tripol value)
+        mono_thr, tripol_thr = all_mono_thr[i], all_tripol_thr[i]
+        if id(tripol_thr) not in tp_interps:  # contacts with the same gaps share a map (and interpolator)
+            # TP map as a function of (survival, rpos), for evaluating it at points along the MP contour
+            tp_interps[id(tripol_thr)] = RegularGridInterpolator((surv_grid_vals[2:], rpos_grid_vals),
+                                                                  tripol_thr[2:, :], bounds_error=False,
+                                                                  fill_value=None)
+        tp_interp = tp_interps[id(tripol_thr)]
         mptarg = thresh_summary_full[scen, 0, 0, :][i]
         tptarg = thresh_summary_full[scen, 0, 1, :][i]
         titletext = ("sigvals: " + f"{sig_vals[0]: .1f}" + ' and ' + f"{sig_vals[1]: .1f}" +

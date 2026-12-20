@@ -33,12 +33,13 @@ def surv_full(e_pos, surv_vec, grid_pos, start_bin):
     nsurvtemp = np.interp(grid_pos[idxa:idxb], e_pos, main_surv)
 
 
-    if start_bin == 0:  # normal handling as it has always been
+    if start_bin == 0:  # normal case
+        # Linear interpolation between the electrodes at every grid point, flat beyond the end electrodes.
+        # (Before Stage 4b the end electrodes were first snapped to their nearest grid points with argmin,
+        # which for an end electrode exactly halfway between two grid points -- e.g. AB 1J, 8.245 mm --
+        # depended on ~1e-15 rounding; and the flat basal part started one grid point early.)
         main_surv = surv_vec[start_bin:(start_bin + n_elec)]
-        nsurvtemp = np.interp(grid_pos[idxa:idxb], e_pos, main_surv)
-        surv_vals[0:idxa] = nsurvtemp[0]
-        surv_vals[idxa:idxb] = nsurvtemp
-        surv_vals[idxb:] = nsurvtemp[-1]
+        surv_vals = np.interp(grid_pos, e_pos, main_surv)
 
     else:  # need special treatment for donor cases
         print('donor case')
