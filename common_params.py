@@ -5,15 +5,12 @@ import numpy as np
 params_version = 2.0  # new version of common params for this
 # Basic parameters
 import electrode_arrays as ea
-# Electrode array, by its name in Electrode_array_list.xlsx. Sets NELEC, the number of contacts.
-# Each scenario and subject names its own array (set_scenario.py, subject_data.py, subject_data_xlsx.py);
-# this one is the default and sets NELEC. The rest of the model still assumes 16 contacts, so every array
-# used must have 16 contacts until that is changed.
+# Default electrode array, by its name in Electrode_array_list.xlsx; NELEC is its number of contacts.
+# Each scenario and subject names its own array (set_scenario.py, subject_data.py, subject_data_xlsx.py),
+# and the forward and inverse models take the number of contacts from that array. NELEC is only a
+# default, for scripts that have no scenario or subject (e.g. fwd_model_neuronact.py).
 ELECTRODE_ARRAY = 'AB 1J'
 NELEC = ea.get_array(ELECTRODE_ARRAY).n_contacts
-if NELEC != 16:
-    raise ValueError(f'ELECTRODE_ARRAY {ELECTRODE_ARRAY!r} has {NELEC} contacts; the model does not yet '
-                     f'handle arrays with other than 16.')
 
 # Neural activation parameters
 R_EXT = 250.0  # ohm-cm

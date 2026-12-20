@@ -100,7 +100,8 @@ def get_thresholds(field_table: np.ndarray, field_params: dict, sim_params: dict
     e_field[:] = np.nan
 
     if nelec == 1:
-        elec_vals = range(7, 8)  # use electrode 7 to be in middle of cochlear length
+        mid = len(sim_params['electrodes']['zpos']) // 2 - 1  # a middle electrode (index 7 of 16)
+        elec_vals = range(mid, mid + 1)
         # set the position manually in the center of the array
         espace = sim_params['electrodes']['zpos'][elec_vals[0]] - sim_params['electrodes']['zpos'][elec_vals[0] - 1]
         neuron_midpoint = np.max(sim_params['grid']['z']) / 2.0

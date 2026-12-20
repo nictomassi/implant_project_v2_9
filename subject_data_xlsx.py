@@ -5,19 +5,21 @@
 #
 #     [thrmp_db, thrtp_db, sig_vals, array]
 #
-#   thrmp_db : np.ndarray, 16 values (electrodes 1-16; the end electrodes duplicate their neighbours,
-#              as in subject_data.py) -- threshold (dB) at the LOWER of the two sigmas, sig_vals[0]
-#   thrtp_db : np.ndarray, 14 values (electrodes 2-15) -- threshold (dB) at the HIGHER sigma, sig_vals[1]
+#   thrmp_db : np.ndarray, n values, one per contact of the subject's array, apical first (the end
+#              contacts duplicate their neighbours, as in subject_data.py) -- threshold (dB) at the LOWER of
+#              the two sigmas, sig_vals[0]
+#   thrtp_db : np.ndarray, n-2 values (all but the end contacts) -- threshold (dB) at the HIGHER sigma
 #   sig_vals : [lower sigma (monopolar), higher sigma (tripolar)]
 #   array    : electrode array name (Electrode_array_list.xlsx). Not stored in the workbook, so it is a parameter.
 #
 # Workbook layout: one tab per subject. Each column is one measurement run. Rows: Session, Date
-# (yyyymmdd), SQP (e.g. 'SQP090' = sigma 0.9), Run1, Run2, RunPair, then E1..E16 threshold values (dB);
-# E1/E16 are empty.
+# (yyyymmdd), SQP (e.g. 'SQP090' = sigma 0.9), Run1, Run2, RunPair, then one row of threshold values (dB)
+# per contact, 'E' + the contact's clinical number (Electrode_array_list.xlsx): E1..E16 for AB arrays
+# (E1 apical), E1..E22 for Cochlear arrays (E22 apical). The end contacts' rows are empty.
 #
-# Which data are used. A run is complete only if it has a value for every electrode E2-E15 (E1/E16
-# are empty in every run in the workbook, so E2-E15 is all there is; the monopolar array's end
-# electrodes are filled by duplicating E2/E15). Incomplete runs are ignored entirely, so a newer run
+# Which data are used. A run is complete only if it has a value for every contact except the two end
+# contacts (E2-E15 for a 16-contact AB array; the end contacts are empty in every run, and the monopolar
+# array's end values are filled by duplicating their neighbours). Incomplete runs are ignored entirely, so a newer run
 # with a missing electrode never hides an older complete one. For each sigma, the latest date having
 # a complete run is used, regardless of how it compares in recency with other sigmas. The pair is
 # chosen by priority, taking the first that the subject has complete data for:
@@ -36,6 +38,7 @@ import numpy as np
 import pandas as pd
 
 from common_params import all_sigs, TP_SIGMA
+import electrode_arrays as ea
 
 XLSX_FILE = Path(__file__).parent / 'A_subject_data_2026_09_23.xlsx'
 # Electrode array (by name in Electrode_array_list.xlsx) isn't stored in the workbook. AB Helix (0.85 mm)
@@ -48,7 +51,17 @@ ARRAY_BY_SUBJECT = {'A022L': 'AB 1J', 'A022R': 'AB 1J', 'A031': 'AB MidScala'}
 # used, even when it is older than that of another sigma.
 PREFERRED_PAIRS = [(0.0, 0.9), (0.5, 0.9)]
 
-_FIRST_E, _LAST_E = 2, 15  # electrodes with threshold data (tripolar needs both neighbours)
+
+
+def _array_for(subj, array=None):
+    return array if array is not None else ARRAY_BY_SUBJECT.get(subj, DEFAULT_ARRAY)
+
+
+def _inner_row_labels(array):
+    """Workbook row labels, apical first, of the array's contacts with threshold data (all but the two
+    end contacts; tripolar needs both neighbours): ['E2', ..., 'E15'] for AB, ['E21', ..., 'E2'] for Cochlear."""
+    labels = ea.get_array(array).labels
+    return [f'E{int(lab)}' for lab in labels[1:-1]]
 
 
 @lru_cache(maxsize=None)
@@ -66,20 +79,25 @@ def _sqp_to_sigma(label):
     return int(str(label).upper().replace('SQP', '')) / 100.0
 
 
-def _tab_to_frame(raw):
+def _tab_to_frame(raw, array, subj=''):
     """Turn one raw tab into (meta, values): meta has one row per run column (date, sigma);
-    values is a DataFrame indexed by electrode number (2-15), one column per run."""
+    values is a DataFrame with one row per contact with threshold data (apical first; see
+    _inner_row_labels), one column per run."""
     labels = raw[0].astype(str).str.strip()
     row = {lab: i for i, lab in enumerate(labels)}
     meta = pd.DataFrame({
         'date': [int(v) for v in raw.iloc[row['Date'], 1:]],  # yyyymmdd, so numeric order == chronological
         'sigma': [_sqp_to_sigma(v) for v in raw.iloc[row['SQP'], 1:]],
     })
-    e_rows = [row[f'E{e}'] for e in range(_FIRST_E, _LAST_E + 1)]
-    values = raw.iloc[e_rows, 1:].apply(pd.to_numeric, errors='coerce')
-    values.index = range(_FIRST_E, _LAST_E + 1)
+    e_labels = _inner_row_labels(array)
+    missing = [lab for lab in e_labels if lab not in row]
+    if missing:
+        raise ValueError(f'{subj}: workbook tab has no rows {missing}, needed for its array {array!r} '
+                         f'({ea.get_array(array).n_contacts} contacts)')
+    values = raw.iloc[[row[lab] for lab in e_labels], 1:].apply(pd.to_numeric, errors='coerce')
+    values.index = e_labels
     values.columns = range(values.shape[1])
-    meta['complete'] = ~values.isna().any().to_numpy()  # a value for every electrode E2-E15
+    meta['complete'] = ~values.isna().any().to_numpy()  # a value for every contact but the two ends
     return meta, values
 
 
@@ -107,7 +125,7 @@ def _fallback_pair(subj, latest):
     return by_recency[:2], by_recency[2:]
 
 
-def select_measurements(subj, xlsx_path=XLSX_FILE, sig_vals=None):
+def select_measurements(subj, xlsx_path=XLSX_FILE, sig_vals=None, array=None):
     """The two measurements used for 'subj', as [(sigma, date), (sigma, date)] ordered low sigma first.
 
     By default: the first of PREFERRED_PAIRS ((0.0, 0.9), then (0.5, 0.9)) that the subject has complete
@@ -118,7 +136,7 @@ def select_measurements(subj, xlsx_path=XLSX_FILE, sig_vals=None):
     tabs = _read_workbook(str(xlsx_path))
     if subj not in tabs:
         raise ValueError(f'Threshold data are not available for subject {subj} in {Path(xlsx_path).name}')
-    meta, _ = _tab_to_frame(tabs[subj])
+    meta, _ = _tab_to_frame(tabs[subj], _array_for(subj, array), subj)
 
     if sig_vals is not None:
         latest = _latest_date_per_sigma(meta, None)
@@ -166,14 +184,13 @@ def subj_thr_data_xlsx(subj, xlsx_path=XLSX_FILE, sig_vals=None, array=None):
     array    : electrode array name to return; by default ARRAY_BY_SUBJECT[subj], else DEFAULT_ARRAY
                (the workbook doesn't store it).
     """
-    if array is None:
-        array = ARRAY_BY_SUBJECT.get(subj, DEFAULT_ARRAY)
-    chosen = select_measurements(subj, xlsx_path, sig_vals)
-    meta, values = _tab_to_frame(_read_workbook(str(xlsx_path))[subj])
+    array = _array_for(subj, array)
+    chosen = select_measurements(subj, xlsx_path, sig_vals, array)
+    meta, values = _tab_to_frame(_read_workbook(str(xlsx_path))[subj], array, subj)
     (lo_sigma, lo_date), (hi_sigma, hi_date) = chosen
     mp = _mean_thresholds(meta, values, lo_sigma, lo_date)
     tp = _mean_thresholds(meta, values, hi_sigma, hi_date)
-    thrmp_db = np.concatenate(([mp[0]], mp, [mp[-1]]))  # electrodes 1..16, ends duplicated as in subject_data.py
+    thrmp_db = np.concatenate(([mp[0]], mp, [mp[-1]]))  # all contacts, ends duplicated as in subject_data.py
     return [thrmp_db, tp, [lo_sigma, hi_sigma], array]
 
 

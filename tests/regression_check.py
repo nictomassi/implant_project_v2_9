@@ -25,6 +25,7 @@ REFDIR = os.path.join(PROJECT, 'tests', 'reference')
 sys.path.insert(0, PROJECT)
 
 SCENARIOS = ['Gradual80R00', 'RampRposS80', 'RampRposSGradual80', 'subject_2596']  # synthetic, incl. irregular
+SCENARIOS += ['RampRposSGradual80_CI24M']  # 22 contacts, 0.75 mm (Cochlear CI24M); needs the project's 0.75 mm 2D maps
 SUBJECTS = ['S22', 'S40', 'A039L']  # 0.85 mm with CT, 1.1 mm with CT, workbook (A) subject
 COARSE_SURV = np.array([0.1, 0.5, 0.9])
 COARSE_RPOS = np.array([-0.8, -0.4, 0.0, 0.4, 0.8])

@@ -126,13 +126,20 @@ def _process_surv_row(j, surv, rpos_vals, all_sig_vals, na_sig, ndim, mcl_idx, a
 
 # --- Main entry point --------------------------------------------------------------------------
 
+# Arrays (names in Electrode_array_list.xlsx) to make 2D maps for; one set of map files per array spacing.
+# Before Stage 3b this was espace_range = [0.85, 1.1, 0.975] (AB Helix, AB 1J, AB MidScala). CI24M
+# (22 contacts, 0.75 mm; same geometry as CI22M) added for the Cochlear arrays. A number in place of a name
+# is taken as the spacing of a 16-contact uniform array.
+MAP_ARRAYS = ['AB Helix', 'AB 1J', 'AB MidScala', 'CI24M']
+
+
 def fwd_model_2d(mode):
 
     n_stim = 4000  # number of stim levels for ecap calculation
     ec_thresh = 300  # neurons; ecap growth curve threshold target
     # TODO:  now loops on espace values. Looping can now be removed from the param_survey script
     if mode == 'main':
-        espace_range = [0.85, 1.1, 0.975]
+        map_range = MAP_ARRAYS
 
         pass  # proceed as normal
     elif mode == 'survey':
@@ -151,7 +158,7 @@ def fwd_model_2d(mode):
         NEURONS['act_stdrel'] = tempdata[1]
         NEURONS['thrtarg'] = 100
         NEURONS['act_ctr'] = tempdata[2]
-        espace_range = tempdata[3]
+        map_range = [tempdata[3]]  # one spacing
     else:  # should not happen
         print('fwd_model called with unrecognized mode: ', mode)
         exit()
@@ -200,7 +207,14 @@ def fwd_model_2d(mode):
     with cf.ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker,
                                  initargs=(FIELDTABLE,)) as executor:
 
-        for this_es in espace_range:
+        for this_map in map_range:
+            if isinstance(this_map, str):  # an array name
+                this_es = ea.map_spacing(this_map)
+                zpos = ea.zpos_for_array(this_map, GRID['z'])  # array centred on the grid
+            else:  # a spacing
+                this_es = float(this_map)
+                zpos = ea.zpos_for_espace(this_es, NELEC, GRID['z'])
+            nel = len(zpos)
             es_text = ea.spacing_label(this_es)
 
             outfile = FWDOUTPUTDIR + 'FwdModelOutput_' + descrip + es_text + '.csv'
@@ -208,11 +222,13 @@ def fwd_model_2d(mode):
             # Additional setup
             COCHLEA['timestamp'] = datetime.datetime.now()
             electrodes['timestamp'] = datetime.datetime.now()
-            electrodes['rpos'] = np.zeros(NELEC)
-            electrodes['zpos'] = ea.zpos_for_espace(this_es, NELEC, GRID['z'])  # array centred on the grid
+            electrodes['rpos'] = np.zeros(nel)
+            electrodes['zpos'] = zpos
+            COCHLEA['res1'] = fp['resInt'] * np.ones(nel)
+            COCHLEA['res2'] = fp['resExt'] * np.ones(nel)
 
             CHANNEL['timestamp'] = datetime.datetime.now()
-            COCHLEA['radius'] = np.ones(NELEC) * fp['cylRadius']  # rpos is in mm, so be sure they fit inside the radius
+            COCHLEA['radius'] = np.ones(nel) * fp['cylRadius']  # rpos is in mm, so be sure they fit inside the radius
 
             # Construct the simParams structure
             sim_params['cochlea'] = COCHLEA

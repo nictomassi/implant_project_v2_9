@@ -76,7 +76,9 @@ def select_electrode_conditions(distance, survival, n_deactivate=4, n_focus=7, m
 
 
 
-def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
+def plot_inverse_results(use_fwd_model, this_case, unsupervised, fit_mode, array=None):
+    # array: the run's electrode array name. For arrays whose clinical contact numbers are not 1..n from
+    # the apex (Cochlear: 22..1), the plots and the electrode-selection CSV use the clinical numbers.
 
     # unsupervised: if True, don't show plots
     # Key constants to set
@@ -116,6 +118,12 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     nel = len(fitrposvals)  # number of contacts in this run's electrode array
     xvals = np.arange(0, nel) + 1
     l_e = nel - 1  # last electrode to plot
+    contact_labels = list(range(1, nel + 1))  # electrode numbers shown, by model index (apical first)
+    if array is not None:
+        import electrode_arrays as ea
+        if ea.get_array(array).n_contacts == nel:
+            contact_labels = [int(lab) for lab in ea.get_array(array).labels]
+    clinical_numbers = contact_labels != list(range(1, nel + 1))
 
     # All on one plot
     figrows = 3
@@ -144,7 +152,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
     axs[0].plot(xvals[inner] - 0.1, mp_meas[inner], marker='o', color='blue', label='measured MP')
     axs[0].plot(xvals[inner] + 0.1, tp_fit[inner], marker='o', color='pink', label='fit TP')
     axs[0].plot(xvals[inner] - 0.1, tp_meas[inner], marker='o', color='red', label='measured TP')
-    axs[0].plot(xvals[ends] + 0.1, mp_fit[ends], color='lightblue', label='fit MP, e1/e16 (not fitted)', **end_style)
+    axs[0].plot(xvals[ends] + 0.1, mp_fit[ends], color='lightblue', label='fit MP, end electrodes (not fitted)', **end_style)
 
     # mean error over electrodes 2-15 (the offset cancels in the differences)
     mean_thr_err = (np.nanmean(np.abs(mp_fit[inner] - mp_meas[inner])) +
@@ -165,11 +173,14 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
                       ' TP: sigma = %.1f' % sig_vals[1] + fl_text)
     axs[0].set(xlabel='Electrode number', ylabel=yl, title=title_text)
     axs[0].set_xlim(0, nel + 1)
+    if clinical_numbers:
+        for ax in axs:
+            ax.set_xticks(xvals, contact_labels, fontsize=7)
     axs[0].legend(loc='upper right', ncol=2)
 
     title_text = f'Fit and actual positions; mean position error, e2-{nel - 1} (mm): ' + '%.2f' % rpos_err_metric
     axs[1].plot(xvals[inner] + 0.1, 1 - fitrposvals[inner], marker='o', color='gray', label='fit')
-    axs[1].plot(xvals[ends] + 0.1, 1 - fitrposvals[ends], color='gray', label='fit, e1/e16 (not measured)',
+    axs[1].plot(xvals[ends] + 0.1, 1 - fitrposvals[ends], color='gray', label='fit, end electrodes (not measured)',
                 **end_style)
     if use_fwd_model:
         axs[1].plot(xvals - 0.1, 1 - rposvals, marker='o', color='black', label='actual')
@@ -200,7 +211,7 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
         axs[2].plot(xvals, survvals, marker='o', linestyle='none', color='green', label='actual')
     axs[2].plot(prof_x, profile(fitsurvvals), color='black')
     axs[2].plot(xvals[inner], fitsurvvals[inner], marker='o', linestyle='none', color='black', label='fit')
-    axs[2].plot(xvals[ends], fitsurvvals[ends], color='black', label='fit, e1/e16 (not measured)', **end_style)
+    axs[2].plot(xvals[ends], fitsurvvals[ends], color='black', label='fit, end electrodes (not measured)', **end_style)
     if plot_guess:
         axs[2].plot(guess_x, initvec[n_side:], marker='o', color='purple', label='initial guess')
 
@@ -256,13 +267,15 @@ def plot_inverse_results(use_fwd_model, this_case, unsupervised,fit_mode):
             rows = [
                 ['Subject:' + this_case],  # a text label line
                 ['Electrodes suggested for deactivation'],
-                list(deactivate+1),  # numeric row (any length)
+                [contact_labels[i] for i in deactivate],  # numeric row (any length)
                 ['Focus threshold distance (mm): ' + str(focus_thr)],
                 ['Electrodes selected for focusing (with no deactivation'],
-                list(focus_only+1),
+                [contact_labels[i] for i in focus_only],
                 ['Electrodes selected for focusing (with others deactivated'],
-                list(focus_comb+1)
+                [contact_labels[i] for i in focus_comb]
             ]
+            if clinical_numbers:
+                rows.insert(1, [f'Contact numbers are clinical numbers for array {array} (apical contact = {contact_labels[0]})'])
 
 
             # if needed, make electrode_selection directory

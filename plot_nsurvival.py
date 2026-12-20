@@ -41,10 +41,10 @@ def build_sim_params(scenario):
 
     sim_params = cp.sim_params
     grid = sim_params['grid']
-    [surv_vals, rpos_vals, array] = s_scen.set_scenario(scenario, cp.NELEC)
+    [surv_vals, rpos_vals, array] = s_scen.set_scenario(scenario)
     surv_vals = np.asarray(surv_vals, dtype=float)
 
-    zpos = ea.zpos_for_array(array, grid['z'], cp.NELEC)  # array centred on the grid
+    zpos = ea.zpos_for_array(array, grid['z'])  # array centred on the grid
 
     sim_params['electrodes']['zpos'] = zpos
     sim_params['electrodes']['rpos'] = rpos_vals

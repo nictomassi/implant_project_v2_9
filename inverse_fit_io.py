@@ -84,7 +84,7 @@ def load_scenario_or_subject_data(scenario):
     thr_data = None
 
     if use_fwd_model:
-        surv_vals, electrodes['rpos'], array = s_scen.set_scenario(scenario, NELEC)
+        surv_vals, electrodes['rpos'], array = s_scen.set_scenario(scenario)
         sig_vals = sigma_vals
     else:
         subject = scenario
@@ -240,7 +240,8 @@ def save_scenario_results(scen, scenario, subject, use_fwd_model, fit_mode, thr_
 
     if if_plot:
         txt_string = scenario if use_fwd_model else subject
-        plot_inverse_results.plot_inverse_results(use_fwd_model, txt_string, unsupervised, fit_mode)
+        plot_inverse_results.plot_inverse_results(use_fwd_model, txt_string, unsupervised, fit_mode,
+                                                  array=electrodes.get('array'))
     if not if_save_npy:
         import os
         os.remove(save_file_name)

@@ -1,9 +1,46 @@
 # set_scenario returns a vector of survival values and a vector of radial positions
 import numpy as np
+import electrode_arrays as ea
 
 # Each scenario names its electrode array (see Electrode_array_list.xlsx / electrode_arrays.py);
 # 'AB 1J' (16 contacts, 1.1 mm) unless set below. Before Stage 2 this was a spacing, espace.
-def set_scenario(this_scen, n_elec):
+#
+# The patterns below are written for BASE_N = 16 contacts. For an array with another number of contacts
+# they are stretched to fit (see stretch()). Any scenario can be put on another array by adding
+# '_' + the array's name without spaces, e.g. 'RampRposSGradual80_CI24M' is RampRposSGradual80 on CI24M
+# (22 contacts, 0.75 mm).
+BASE_N = 16
+
+
+def stretch(vals, n):
+    """Resample a per-contact pattern to n contacts by linear interpolation along the array, keeping the
+    first and last values. Returned unchanged if it already has n values."""
+    if len(vals) == n:
+        return vals
+    return np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(vals)), np.asarray(vals, dtype=float))
+
+
+def _split_array_suffix(this_scen):
+    """('RampRposSGradual80_CI24M') -> ('RampRposSGradual80', 'CI24M'); (name, None) if no array suffix."""
+    for name in ea.all_arrays():
+        suffix = '_' + name.replace(' ', '')
+        if this_scen.endswith(suffix) and len(this_scen) > len(suffix):
+            return this_scen[:-len(suffix)], name
+    return this_scen, None
+
+
+def set_scenario(this_scen, n_elec=None):
+    """[surv_vals, rpos_vals, array] for scenario this_scen, one value per contact of its array.
+    n_elec is ignored (kept so older calls still work): the number of contacts comes from the array."""
+    base_scen, array_override = _split_array_suffix(this_scen)
+    surv_vals, rpos_vals, array = _base_scenario(base_scen, BASE_N)
+    if array_override is not None:
+        array = array_override
+    n = ea.get_array(array).n_contacts
+    return [stretch(surv_vals, n), stretch(rpos_vals, n), array]
+
+
+def _base_scenario(this_scen, n_elec):
     array = 'AB 1J'  # unless overridden by a value below
     surv_vals = np.zeros(n_elec)
     rpos_vals = np.zeros(n_elec)

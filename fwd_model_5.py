@@ -49,8 +49,7 @@ def fwd_model_5(mode):
     act_vals = data[2]
     GRID['table'] = act_vals
 
-    COCHLEA['res1'] = fp['resInt'] * np.ones(NELEC)  # Note these values do not match those of Goldwyn et al., 2010
-    COCHLEA['res2'] = fp['resExt'] * np.ones(NELEC)  # resistivities are in Ohm*cm (conversion to Ohm*mm occurs later)
+    # COCHLEA['res1'] and ['res2'] are set per scenario below, one value per contact of its array
     GRID['r'] = fp['rspace']  # only 1 of the 3 cylindrical dimensions can be a vector (for CYLINDER3D_MAKEPROFILE)
 
     if_plot = True  # Whether to plot the results
@@ -64,7 +63,7 @@ def fwd_model_5(mode):
             print('This scenario, ', scenario, ' appears to be for a subject, not a forward model scenario. Skipping.')
             continue
 
-        [surv_vals, electrodes['rpos'], electrodes['array']] = s_scen.set_scenario(scenario, NELEC)
+        [surv_vals, electrodes['rpos'], electrodes['array']] = s_scen.set_scenario(scenario)
         electrodes['zpos'] = ea.zpos_for_array(electrodes['array'], GRID['z'])  # array centred on the grid
         nel = len(electrodes['zpos'])  # number of contacts in this scenario's electrode array
         COCHLEA['res1'] = fp['resInt'] * np.ones(nel)  # Note these values do not match those of Goldwyn et al., 2010
